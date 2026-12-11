@@ -1149,7 +1149,7 @@ const WORK=[
   body:`<p>A prosthetic liner can trap heat and sweat while repeatedly loading the skin. A moisture sensor can tell you that conditions have changed, but not whether the change is local, what happened during walking, or whether a break actually helps.</p>
   <p>We built a dual-site, 2 kHz AC impedance-sensitive instrument around concentric copper electrodes, two temperature sensors, a local force-sensitive resistor and an ESP32-C6. The browser dashboard uses an individual baseline to track local electrode and thermal changes, cumulative wet-loading exposure, loading cycles under elevated moisture, conditional threshold forecasts and recovery toward baseline.</p>
   <p>The bench prototype responded to moisture, heat and loading. One recorded session contains 2,473 slow observations and a thermal half-return of 89.69 seconds. The post-demo research version uses quality-gated robust regression; on that single recorded trial, persistence outperformed trend candidates for temperature and no electrode forecast qualified. The archive preserves these results alongside reconstruction files, automated tests and a deterministic simulator. It is a research instrument, not a clinically validated injury predictor.</p>
-  <p>Team project, ECE 4781/6781 at Georgia Tech, with Grant Arnold, Marco Antonio de Oliveira Batista and Lasya Koratamaddi.</p>`,
+  <p>See the GitHub for code and design files.</p>`,
   facts:{
     Hardware:'ESP32-C6 · AD9833 · ADS1115 · dual TMP117 · concentric copper probes · FSR',
     Analysis:'Differential sensing, cumulative exposure, robust trend forecasting, recovery',
