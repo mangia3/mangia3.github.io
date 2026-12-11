@@ -2195,7 +2195,7 @@ function stepPlants(now,dt,write,shWrite,nearCursor){
         C.a[i]=a;angle+=a*Math.PI/180;
         for(const leaf of C.leaves[i])stepLeaf(leaf,stemX,stemY,angle,now,dt,vis,shWrite,nearCursor,interacting);
         if(vis){
-          const tr=`translate(0,${C.segLens[i].toFixed(1)}) rotate(${a.toFixed(2)})`;
+          const tr=`translate(0,${C.segLens[i].toFixed(1)}) rotate(${C.a[i].toFixed(2)})`;
           if(C.pose[i]!==tr){C.pose[i]=tr;C.joints[i].setAttribute('transform',tr);}
           /* the blurred shadow clone tolerates a much lower update rate */
           if(shWrite&&C.shadowPose[i]!==tr){C.shadowPose[i]=tr;C.sjoints[i].setAttribute('transform',tr);}
