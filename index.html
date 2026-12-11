@@ -1222,7 +1222,7 @@ const entrySide=(HW*HEXR.trio+entrySeam)/2;
 // Space the lower pair one lattice column apart and close the seam beside Contact.
 const entryNudge=2*entrySide-HW;
 const entryX=HW*(1.5-(HEXR.trio+CAVITY_RADIUS)/2)-entrySide-entrySeam+entryNudge;
-const entryTop=-HR/2-6;
+const entryTop=-HR/2;
 const entryPairY=entryTop+HR*(HEXR.xl+HEXR.trio)+(2*entrySeam-entrySide)/Math.sqrt(3);
 /* Fine positioning tweaks for related tiles in hex mode. */
 const HEX_OFFSET={
