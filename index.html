@@ -1215,13 +1215,21 @@ const BG_OVERLAP_LIMIT=0.20, BG_LIVE_MARGIN=2; // Area fraction; margin in pixel
    noticeably larger than a bare satellite would allow at xl 1.40 */
 const HEXR={xl:1.40,xlp:1.28,lg:1.24,md:.98,nt:1.06,sat:.67,dec:.98,
             hub:1.05,sub:.89,tuck:.66,trio:.975,tri:1.04,tris:.90};
-/* Center the entry plaque over the two smaller faces with the normal diagonal seam. */
-const entryDrop=HR*(HEXR.xl+HEXR.trio+MORTAR-1);
+/* Use the substrate's mortar width along both the straight and diagonal entry edges. */
+const ENTRY_TILES=new Set(['about','media','contact']);
+const entrySeam=HW*(1-BG_RADIUS);
+const entrySide=(HW*HEXR.trio+entrySeam)/2;
+const entryX=HW*(1.5-(HEXR.trio+CAVITY_RADIUS)/2)-entrySide-entrySeam;
+const entryTop=-HR/2-6;
+const entryPairY=entryTop+HR*(HEXR.xl+HEXR.trio)+(2*entrySeam-entrySide)/Math.sqrt(3);
+// Fit the first engraved filler between About and the next full-width substrate cell.
+const entryFillerRadius=2-(HEXR.xl+BG_RADIUS)/2-(entryX+2*entrySeam)/HW;
+const entryFillerX=entryX+HW*((HEXR.xl+entryFillerRadius)/2-1)+entrySeam;
 /* Fine positioning tweaks for related tiles in hex mode. */
 const HEX_OFFSET={
-  about:{x:-HW,y:-HR/2},
-  contact:{x:0,y:entryDrop-HVS},
-  media:{x:-HW/2,y:entryDrop},
+  about:{x:entryX-HW,y:entryTop},
+  contact:{x:entryX+entrySide-HW/2,y:entryPairY-HVS},
+  media:{x:entryX-entrySide,y:entryPairY},
   '4sight':{x:60-HW/2,y:0},
   // Keep the full-size v2 tile against 4sight with the normal mortar seam.
   '4sight-v2':{x:60-HW/2+HW*((HEXR.xlp+HEXR.md+MORTAR)/2-1),y:0}
@@ -1402,18 +1410,18 @@ function substrate(w,h){
   return s+`</svg>`;
 }
 
-function mkTile(box,cls,tier,html){
+function mkTile(box,cls,tier,html,exact=false){
   const t=document.createElement('div');
   t.className='t '+cls+(tier?' '+tier:'');
-  t.style.cssText=`left:${box.x.toFixed(0)}px;top:${box.y.toFixed(0)}px;width:${box.w.toFixed(0)}px;height:${box.h.toFixed(0)}px`;
+  const background=MODE==='hex'&&!t.classList.contains('live');
+  // Exact geometry keeps both sides of narrow seams aligned.
+  const px=value=>(background||exact?value:value.toFixed(0))+'px';
+  t.style.cssText=`left:${px(box.x)};top:${px(box.y)};width:${px(box.w)};height:${px(box.h)}`;
   t.dataset.cx=(box.x+box.w/2).toFixed(0); t.dataset.cy=(box.y+box.h/2).toFixed(0);
   t.innerHTML=`<div class="tf">${html}</div>`;
   WALL_W=Math.max(WALL_W,box.x+box.w); WALL_H=Math.max(WALL_H,box.y+box.h);
-  if(MODE==='hex'&&!t.classList.contains('live')){
+  if(background){
     t.classList.add('wall-bg');
-    // Exact lattice geometry avoids rounding different rows into uneven seams.
-    t.style.left=box.x+'px';t.style.top=box.y+'px';
-    t.style.width=box.w+'px';t.style.height=box.h+'px';
     // The coplanar substrate can be painted as one surface beneath the live tiles.
     substrateEl.appendChild(t);
   }else wallEl.appendChild(t);
@@ -1438,11 +1446,13 @@ WORK.forEach(w=>{
     `<div class="stage${w.unbuilt?' idea':''}">${w.stage}</div>`+
     `<div class="plate"><span class="pname">${label}</span><span class="pgloss">${w.gloss}</span></div>`+
     (MODE==='rect'?`<div class="rim"></div>`:'');
-  const t=mkTile({...box,x:box.x+columnShift(w.col)},'live'+(plaque?' plaque':'')+(w.cat==='note'?' nt':''),tier,body);
+  const entry=MODE==='hex'&&ENTRY_TILES.has(w.id);
+  const t=mkTile({...box,x:box.x+columnShift(w.col)},'live'+(plaque?' plaque':'')+(w.cat==='note'?' nt':''),tier,body,entry);
   t.tabIndex=0; t.setAttribute('role','button'); t.dataset.id=w.id;
   t.setAttribute('aria-label',`${label} — ${w.gloss}. ${KIND[w.cat]}.`);
   const d=DEPTH[tier];
-  t.style.setProperty('--depth',`${d}px`);
+  // At rest, the entry faces share the substrate plane so perspective keeps the seams even.
+  t.style.setProperty('--depth',`${entry?0:d}px`);
   t.style.transform='translateZ(calc(var(--depth) + var(--lift, 0px)))';
   const sh=document.createElement('div');
   sh.className='tsh';
@@ -1550,6 +1560,13 @@ for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
   // Consume the same seeded artwork choices even for omitted fillers. This
   // preserves all subsequent cavity artwork, plant species, and plant anchors.
   const {mat,html}=fillerArt(box);
+  if(MODE==='hex'&&c===1&&r===0){
+    const filler=boxFor({col:c,row:r,radius:entryFillerRadius},'dec');
+    filler.x+=entryFillerX;
+    filler.y+=6;
+    mkTile(filler,mat,null,html);
+    continue;
+  }
   if(MODE==='hex'&&cullBackground(c,r))continue;
   const t=mkTile(displayBox,mat,null,html);
   /* Every translateZ inside a preserve-3d context is a layer the compositor
