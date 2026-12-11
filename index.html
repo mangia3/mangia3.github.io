@@ -848,7 +848,7 @@ function basal(scale,P,varie,kind){
 
 const WORK=[
 /* ── orientation ───────────────────────────────────────────────── */
-{col:1,row:0,cat:'plaqueBig',id:'about',gloss:'What this wall is',mark:'about',stage:'Start here',
+{col:1,row:0,plantCell:{col:1,row:0},cat:'plaqueBig',id:'about',gloss:'What this wall is',mark:'about',stage:'Start here',
  taxon:'Maya Angia',title:'Bio-inspired design, treated as an engineering method rather than a style',
  body:`<p>I study biomedical engineering and applications of AI/ML at Georgia Tech. This portfolio is built around one claim: <strong>bio-inspired design is a rigorous engineering method, not just a design aesthetic</strong>.</p>
 <p>Nature is the oldest and most rigorous R&amp;D lab there is, producing organisms and systems of immense capability. Yet biomimicry, the practice of borrowing form and function from it, has almost no evidence base for real-world application.</p>
@@ -857,7 +857,7 @@ const WORK=[
  facts:{Programme:'BME, AI/ML minor, Georgia Tech',Experience:'WWT (current) · Abramson (current) · Bhamla · Raman · Madabhushi · Netskope',Focus:'Bio-inspired design, biosignals, medical AI',Philosophy:'Most Advanced Yet Acceptable (MAYA)<br>Beyond coincidentally sharing my name, this strategy shapes how I work: the design that wins is the most advanced one people will still accept, so adoption is the real constraint rather than capability. More in the <a href="https://www.ted.com/talks/derek_thompson_the_four_letter_code_to_selling_anything" target="_blank" rel="noopener">TED talk</a> and this <a href="https://bpspsychub.onlinelibrary.wiley.com/doi/abs/10.1348/000712603762842147" target="_blank" rel="noopener">paper</a>.'},
  links:[['CV (PDF)','docs/Maya-Angia-CV.pdf',0],['LinkedIn','https://www.linkedin.com/in/maya-angia/',0],['GitHub','https://github.com/mangia3',0]]},
 
-{col:0,row:1,cat:'plaqueSat',id:'contact',gloss:'Get in touch',mark:'contact',stage:'Reach',
+{col:0,row:1,plantCell:{col:0,row:1,offset:{x:-33,y:19}},cat:'plaqueSat',id:'contact',gloss:'Get in touch',mark:'contact',stage:'Reach',
  taxon:'Correspondence',title:'Open to collaboration, and especially to a good debate',
  body:`<p>The useful conversations right now: collaborators on computing and evidence synthesis, health wearables and hardware projects, and anyone who wants to make the case that bio-inspired design does or does not actually work.</p>`,
  facts:{Institution:'Georgia Institute of Technology',Interests:'Bio-inspired design, biosignals, AI/ML in medicine'},
@@ -953,7 +953,7 @@ const WORK=[
  links:[['Work report (PDF)','docs/Angia-2025-Computational-Pathology-Report.pdf',0],['Madabhushi Lab','https://med.emory.edu/departments/radiology/research/research-labs/madabhushi-lab/index.html',0]]},
 
 /* ── shelf ─────────────────────────────────────────────────────── */
-{col:0,row:0,cat:'shelf',id:'media',gloss:'Worth consuming at least once in life',mark:'shelf',stage:'Shelf',
+{col:0,row:0,plantCell:{col:0,row:0,offset:{x:-38,y:19}},cat:'shelf',id:'media',gloss:'Worth consuming at least once in life',mark:'shelf',stage:'Shelf',
  taxon:'Miscellanea',title:'',
  body:`<div class="pshelf">
 <a href="https://www.alieward.com/ologies" target="_blank" rel="noopener"><span class="sw">Podcast</span><span><span class="st">Ologies with Alie Ward</span><span class="sr">Curiosity</span></span></a>
@@ -1215,10 +1215,13 @@ const BG_OVERLAP_LIMIT=0.20, BG_LIVE_MARGIN=2; // Area fraction; margin in pixel
    noticeably larger than a bare satellite would allow at xl 1.40 */
 const HEXR={xl:1.40,xlp:1.28,lg:1.24,md:.98,nt:1.06,sat:.67,dec:.98,
             hub:1.05,sub:.89,tuck:.66,trio:.975,tri:1.04,tris:.90};
+/* Center the entry plaque over the two smaller faces with the normal diagonal seam. */
+const entryDrop=HR*(HEXR.xl+HEXR.trio+MORTAR-1);
 /* Fine positioning tweaks for related tiles in hex mode. */
 const HEX_OFFSET={
-  contact:{x:-33,y:19},
-  media:{x:-38,y:19},
+  about:{x:-HW,y:-HR/2},
+  contact:{x:0,y:entryDrop-HVS},
+  media:{x:-HW/2,y:entryDrop},
   '4sight':{x:60-HW/2,y:0},
   // Keep the full-size v2 tile against 4sight with the normal mortar seam.
   '4sight-v2':{x:60-HW/2+HW*((HEXR.xlp+HEXR.md+MORTAR)/2-1),y:0}
@@ -1456,7 +1459,12 @@ WORK.forEach(w=>{
   SHADOW.push({el:t,sh,depth:d,cx:+t.dataset.cx,cy:+t.dataset.cy});
   if(MODE!=='hex'||!w.preserveDecor){
     const plantCell=MODE==='hex'?w.plantCell:null;
-    LIVE.push(plantCell?boxFor(plantCell,plantCell.tier||tier):box);
+    const plantBox=plantCell?boxFor(plantCell,plantCell.tier||tier):box;
+    if(plantCell?.offset){
+      plantBox.x+=plantCell.offset.x;
+      plantBox.y+=plantCell.offset.y;
+    }
+    LIVE.push(plantBox);
   }
 });
 
@@ -1978,7 +1986,9 @@ const bounds=()=>({minX:Math.min(0,viewWidth-WALL_W*zoomTarget-90),maxX:90,
   if(!t){ tx=px=b.maxX; ty=py=b.maxY; return; }
   const ax=parseFloat(t.style.left)+parseFloat(t.style.width)/2;
   const ay=parseFloat(t.style.top)+parseFloat(t.style.height)/2;
-  const fx=innerWidth<620?0.46:0.30, fy=innerWidth<620?0.30:0.32;
+  const compact=innerWidth<620,frameIntro=compact&&MODE==='hex';
+  const fx=frameIntro ? .50 : (compact ? .46 : .30);
+  const fy=frameIntro ? .34 : (compact ? .30 : .32);
   tx=px=Math.max(b.minX,Math.min(b.maxX, innerWidth*fx-ax));
   ty=py=Math.max(b.minY,Math.min(b.maxY, innerHeight*fy-ay));
 })();
