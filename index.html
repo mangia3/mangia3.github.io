@@ -872,7 +872,7 @@ const WORK=[
  facts:{Role:'ML pipeline, biosignal features, system design',Stack:'Bangle.js 2 · React Native · XGBoost · Cloudflare Workers/D1 · Modal',Award:'Cloudflare track, 2nd place, TreeHacks 2026',Team:'Four people, thirty-six hours'},
  links:[['Devpost','https://devpost.com/software/4sight-neoslb',0],['GitHub','https://github.com/kl527/4sight',0],['Demo video','https://vimeo.com/1165159968',0],['TreeHacks 2026','https://treehacks-2026.devpost.com/',0]]},
 
-{col:4,row:3,cat:'project',tier:'md',id:'medgraph',gloss:'Secure, proximity-contextualized learning across hospitals',mark:'network',stage:'Project',
+{col:4,row:5,plantCell:{col:4,row:3},cat:'project',tier:'md',id:'medgraph',gloss:'Secure, proximity-contextualized learning across hospitals',mark:'network',stage:'Project',
  taxon:'HooHacks 2025 · Track Winner',title:'Federated graph learning over electronic health record networks',
  body:`<p>Hospitals cannot and should not pool patients' electronic health records (EHR), which makes the most valuable clinical datasets structurally unavailable. This also means any predictions on individual hospitals lose out on proximity context - spread of diseases, locallized condition/disorder rates, environmental effects, etc... MedGraph builds a graph per patient in which nodes are clinical encounters carrying observation feature vectors, and edges encode both temporal ordering between encounters and overlap between conditions and medications. A graph attention network trained with attention concentrated on condition START and END edges predicts which conditions emerge or resolve at the next visit.</p>
 <p>Then, training is federated. Each institution fits locally and shares only encrypted model updates with an aggregation server, so the model travels and the records do not. Weight aggregation allows for multi-hospital context for more robust predictions without increasing security risk. Synthea-generated synthetic cohorts stood in for real data as a proof of concept.</p>
@@ -972,7 +972,7 @@ const WORK=[
  links:[]},
 
 /* ── notes ─────────────────────────────────────────────────────── */
-{col:6,row:9,cat:'note',id:'biomech-femur',gloss:'Who the 50th-percentile male leaves out',mark:'femur',stage:'Note',
+{col:7,row:7,plantCell:{col:6,row:9},cat:'note',id:'biomech-femur',gloss:'Who the 50th-percentile male leaves out',mark:'femur',stage:'Note',
  taxon:'Femur',title:'A composite femur surrogate, and the population the standard model excludes',
  body:`<p>Orthopedic trainees rehearse on bone surrogates, and a surrogate that feels wrong teaches the wrong force. This project derived cortical and trabecular properties from provided compression and torsion data, built a CT-derived femur model with a 5 mm cortical shell around a trabecular core scaled to 480 mm, and ran a static finite element simulation in Autodesk Fusion under single-leg stance loading: 2,619 N at three times body weight, applied at 7 degrees of adduction.</p>
 <p>The stiffness mismatch between shell and core is roughly fourteenfold, which puts about 93 percent of the load in the cortical shell. Midshaft stresses stay well below yield (4.85 MPa cortical against 90 MPa, 0.35 MPa trabecular against 8.5 MPa), peak von Mises stress lands at the femoral neck at 14 to 16 MPa, and the minimum safety factor is 5.7. Glass-fibre reinforced epoxy matches cortical bone closely and 20 PCF rigid polyurethane foam matches healthy trabecular bone.</p>
@@ -1141,7 +1141,7 @@ const WORK=[
 <p>Vascular systems minimise pumping work through a fixed radius-cubed branching relation. Tissue scaffolds and microfluidics are usually laid out by convention instead. Simulate both.</p>`,
  facts:{Method:'CFD comparison',Tools:'FEniCS / OpenFOAM',Output:'Note and geometry library'}, //,Target:'bioRxiv'
  links:[]},
-{col:7,row:3,infill:1,label:'Prosthetic Biosensing',
+{col:4,row:3,plantCell:{col:7,row:3},infill:1,label:'Prosthetic Biosensing',
   cat:'project', tier:'md', id:'prosthetic-biosensing',
   gloss:'When the socket stops recovering', mark:'prosthetic-sensor', stage:'Project',
   taxon:'Prosthetic Biosensing',
@@ -1172,14 +1172,14 @@ const WORK=[
   facts:{Form:'Mathematical / philosophical proof',Method:'Finite constrained optimization · first-order logic · model expansions',Theme:'Deductive justification and the limits of representing the self'},
   links:[['Read the proof (PDF)','docs/Angia-2026-Translating-Humanity.pdf',0]]
 },
-  {col:5,row:9,infill:1,preserveDecor:1,label:'Melittin',cat:'paper',tier:'md',id:'melittin-crc',gloss:'A bee’s defence against cancer?',mark:'melittin-bee',stage:'Study',
+  {col:5,row:7,infill:1,preserveDecor:1,label:'Melittin',cat:'paper',tier:'md',id:'melittin-crc',gloss:'A bee’s defence against cancer?',mark:'melittin-bee',stage:'Study',
     taxon:'Apis mellifera · DLD-1',title:'Melittin from honeybee venom and colorectal cancer',
     body:`<p>A honeybee sting is a chemical defence. What happens when one of the molecules responsible for that defence is isolated and applied to a cancer cell culture?</p>
 <p>This experimental study tested purified melittin against DLD-1 human colorectal adenocarcinoma cells, using a 48-hour concentration-response CCK-8 assay, fluorescence microscopy, and a separate DNA-content analysis. The fitted metabolic IC₅₀ was 15.34 µg/mL; only the 20 µg/mL condition was significantly different from the untreated control. The near-IC₅₀ pooled sample had an unusually high debris fraction (91.8%, compared with 5.2% in control).</p>
 <p>The observations motivate further work on membrane injury, selectivity and delivery, not a claim of a cancer therapy. The small number of within-experiment replicates, pooling and uncertain DNA gates prevent conclusions about cell cycle arrest or the mechanism of death. The expanded report explores how a natural defensive peptide might inform oncology while acknowledging precisely what the experiments cannot establish.</p>`,
     facts:{Model:'DLD-1 human colorectal adenocarcinoma',Methods:'CCK-8 · fluorescence microscopy · Muse cell cycle analysis',Finding:'48 h metabolic IC₅₀ estimate: 15.34 µg/mL',Status:'Completed preliminary in vitro study'},
     links:[['Research report (PDF)','docs/Angia-2026-Melittin-Colorectal-Cancer.pdf',0]]},
-  {col:7,row:1,infill:1,preserveDecor:1,label:'Bio-AI Ethics',cat:'paper',tier:'md',id:'open-biological-ai',gloss:'Who gets to release it?',mark:'bio-ai-governance',stage:'Essay',
+  {col:7,row:3,infill:1,preserveDecor:1,label:'Bio-AI Ethics',cat:'paper',tier:'md',id:'open-biological-ai',gloss:'Who gets to release it?',mark:'bio-ai-governance',stage:'Essay',
     taxon:'AI ethics · Biosecurity',title:'The Ethics of Open Biological AI: Scientific Access, Biosecurity, and the Governance of Generative Models',
     body:`<p>When the weights of a biological AI model are released, the benefits of scientific openness travel with capabilities that may be difficult to recall. Who should decide what is open, what warrants restriction, and who gets to participate in that decision?</p>
 <p>This extended ethical and policy analysis examines open biological AI through beneficence, non-maleficence, autonomy, justice and explicability. It distinguishes access to data, predictions, code, hosted services and model weights, considering scientific reproducibility, defensive research, equitable access, dual-use risk and responsibility across the release lifecycle.</p>
@@ -1214,10 +1214,8 @@ const HEXR={xl:1.40,xlp:1.28,lg:1.24,md:.98,nt:1.06,sat:.67,dec:.98,
             hub:1.05,sub:.89,tuck:.66,trio:.975,tri:1.04,tris:.90};
 /* Fine positioning tweaks for related tiles in hex mode. */
 const HEX_OFFSET={
-  'open-biological-ai':{x:12,y:8},
   contact:{x:-33,y:19},
   media:{x:-38,y:19},
-  'biomech-femur':{x:0,y:-2*HVS},
   '4sight':{x:60-HW/2,y:0},
   // Keep the full-size v2 tile against 4sight with the normal mortar seam.
   '4sight-v2':{x:60-HW/2+HW*((HEXR.xlp+HEXR.md+MORTAR)/2-1),y:0}
@@ -1449,9 +1447,9 @@ WORK.forEach(w=>{
   }
   t.insertBefore(sh,t.firstChild);
   SHADOW.push({el:t,sh,depth:d,cx:+t.dataset.cx,cy:+t.dataset.cy});
-  // Moving the femur plaque must not reseed or relocate the existing plants.
-  const plantY=box.y+(MODE==='hex'&&w.id==='biomech-femur'?2*HVS:0);
-  if(MODE!=='hex'||!w.preserveDecor)LIVE.push({x:box.x,y:plantY,w:box.w,h:box.h});
+  if(MODE!=='hex'||!w.preserveDecor){
+    LIVE.push(MODE==='hex'&&w.plantCell?boxFor(w.plantCell,tier):box);
+  }
 });
 
 /* ── where the wall has failed ─────────────────────────────────────
@@ -1463,9 +1461,14 @@ WORK.forEach(w=>{
    ────────────────────────────────────────────────────────────────── */
 const GAPCELLS=(function(){
   const RX=4,RY=3,out=new Set(),bucket={};   // finer partition = tighter spread
-  // Keep the seeded shuffle stable. take() still excludes occupied cells.
+  // Use the original planting cells for the seeded shuffle after tiles are moved.
+  const plantingCells=MODE==='hex'?new Map(WORK.filter(w=>!w.preserveDecor).map(w=>{
+    const {col,row}=w.plantCell||w;
+    return [col+','+row,w];
+  })):null;
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
-    if(occ.has(c+','+r)&&!(MODE==='hex'&&WORK.some(w=>w.infill&&w.col===c&&w.row===r)))continue;
+    const key=c+','+r;
+    if(plantingCells?plantingCells.has(key)&&!plantingCells.get(key).infill:occ.has(key))continue;
     const k=Math.min(RX-1,Math.floor(c/COLS*RX))+','+Math.min(RY-1,Math.floor(r/ROWS*RY));
     (bucket[k]=bucket[k]||[]).push([c,r]);
   }
@@ -1475,7 +1478,11 @@ const GAPCELLS=(function(){
              : [[c-1,r],[c+1,r],[c,r-1],[c,r+1]];
     return nb.some(([a,b2])=>out.has(a+','+b2));
   };
-  const take=(c,r)=>{ if(!occ.has(c+','+r)&&!touches(c,r)){out.add(c+','+r);return true;} return false; };
+  const take=(c,r)=>{
+    const key=c+','+r;
+    if(occ.has(key)||plantingCells?.has(key)||touches(c,r))return false;
+    out.add(key);return true;
+  };
   take(1,1) || take(0,0) || take(2,0);          // beside the entry point
   Object.keys(bucket).sort().forEach(k=>{
     const list=bucket[k];
