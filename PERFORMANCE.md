@@ -42,9 +42,11 @@ Raw Chrome traces, Lighthouse reports, Playwright scripts, measurements, and scr
 
 ## Portfolio update and first-frame handoff
 
+The first-frame handoff trial was reverted after the owner reported worse startup lag on the local preview. The site again uses the original SVG-to-Pixi startup path. The measurements below record the trial.
+
 Chrome traces of the original wall and paired runs of the 38-tile wall showed the opening camera in place by the first sampled wall frame. The production fonts completed during startup and the SVG plants appeared in batches while the wall was usable. Deferred foliage construction and atlas preparation accounted for more elapsed time than `Application.init()` on this run. The repeatable visual glitch was a frame with both SVG and GPU foliage visible. It occurred in all 30 paired baseline WebGL navigations across the desktop, mobile, and high-DPI profiles.
 
-The Pixi canvas now stays hidden while setup runs. The scene scheduler uses the current camera, viewport, and solver state to draw a complete frame, then reveals the canvas and hides the SVG holders in the same callback. Setup waits for camera movement, panels, and hidden tabs. Context loss restores the current leaf and joint transforms in the SVG faces and shadows before the canvas is removed. The paired startup samples captured zero frames with doubled foliage or a blank handoff. The original camera placement, font loading, deferred SVG batches, viewport culling, atlas resolution, and animation settings carry through to the new startup path.
+During the trial, the Pixi canvas stayed hidden while setup ran. The scene scheduler used the current camera, viewport, and solver state to draw a complete frame, then revealed the canvas and hid the SVG holders in the same callback. Setup waited for camera movement, panels, and hidden tabs. Context loss restored the current leaf and joint transforms in the SVG faces and shadows before the canvas was removed. The paired startup samples captured zero frames with doubled foliage or a blank handoff. The trial used the original camera placement, font loading, deferred SVG batches, viewport culling, atlas resolution, and animation settings.
 
 ### Matched Chrome runs
 

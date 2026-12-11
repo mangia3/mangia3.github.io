@@ -2084,25 +2084,19 @@ setTimeout(hideHint,11000);
 /* ── spores ──────────────────────────────────────────────────────── */
 const mc=document.getElementById('motes');mc.width=innerWidth;mc.height=innerHeight;
 const mx=RM?null:mc.getContext('2d');const SPORES=[];
-let gpuFoliage=null,pendingGpuFoliage=null;
+let gpuFoliage=null;
 const rendererPreference=new URLSearchParams(location.search).get('renderer');
 async function enableGpuFoliage(){
   if(RM||rendererPreference==='dom')return;
   try{
     const {createFoliageRenderer}=await import('./renderer/foliage.mjs');
-    pendingGpuFoliage=await createFoliageRenderer({
+    gpuFoliage=await createFoliageRenderer({
       viewport:vpEl,plants:PLANT_HOLDERS,articulated:ARTICULATED,
-      shouldPause:()=>dragging||panelOpen||document.hidden||vx!==0||vy!==0||
-        px!==tx||py!==ty||zoom!==zoomTarget,
-      onFallback:renderer=>{
-        if(pendingGpuFoliage===renderer)pendingGpuFoliage=null;
-        if(gpuFoliage!==renderer)return;
-        gpuFoliage=null;
-        restoreSvgFoliage();
-        lastAmbience=-Infinity;relight=true;wakeScene();
-      }
+      shouldPause:()=>dragging||panelOpen||document.hidden,
+      onFallback:()=>{gpuFoliage=null;lastAmbience=-Infinity;relight=true;wakeScene();}
     });
-    wakeScene();
+    gpuFoliage.draw({x:px,y:py,zoom,width:viewWidth,height:viewHeight,perspective:FOLIAGE_PERSPECTIVE});
+    relight=true;wakeScene();
   }catch(error){
     console.info('Using SVG foliage',error.message);
   }
@@ -2130,29 +2124,6 @@ const SPR=RM?null:(()=>{const c=document.createElement('canvas');c.width=c.heigh
   g.fillStyle='rgba(240,232,198,.78)';g.beginPath();g.arc(48,48,15,0,6.284);g.fill();
   return c;})();
 
-function writeLeafPose(leaf,writeShadow){
-  const pose=`translate(${leaf.x},${leaf.y}) rotate(${(leaf.base+leaf.angle).toFixed(2)})`;
-  if(leaf.pose!==pose){leaf.pose=pose;leaf.node.setAttribute('transform',pose);}
-  if(writeShadow&&leaf.shadowPose!==pose){leaf.shadowPose=pose;leaf.shadow.setAttribute('transform',pose);}
-}
-
-function writeJointPose(chain,i,angle,writeShadow){
-  const pose=`translate(0,${chain.segLens[i].toFixed(1)}) rotate(${angle.toFixed(2)})`;
-  if(chain.pose[i]!==pose){chain.pose[i]=pose;chain.joints[i].setAttribute('transform',pose);}
-  if(writeShadow&&chain.shadowPose[i]!==pose){chain.shadowPose[i]=pose;chain.sjoints[i].setAttribute('transform',pose);}
-}
-
-function restoreSvgFoliage(){
-  // The solver keeps advancing while SVG pose writes are suspended.
-  for(const {chains,leaves} of ARTICULATED.values()){
-    for(const chain of chains)if(chain.started){
-      for(let i=0;i<chain.n;i++)writeJointPose(chain,i,chain.a[i],true);
-    }
-    for(const leaf of leaves)writeLeafPose(leaf,true);
-  }
-  for(const plant of PLANT_HOLDERS)syncPlantVisibility(plant);
-}
-
 function stepLeaf(leaf,x,y,parentAngle,now,dt,write,writeShadow,nearCursor,interacting){
   const c=Math.cos(parentAngle),s=Math.sin(parentAngle);
   const tipX=x+leaf.tipX*c-leaf.tipY*s,tipY=y+leaf.tipX*s+leaf.tipY*c;
@@ -2163,7 +2134,11 @@ function stepLeaf(leaf,x,y,parentAngle,now,dt,write,writeShadow,nearCursor,inter
   const target=force+ambient;
   leaf.velocity=(leaf.velocity+(target-leaf.angle)*.048*dt)*Math.pow(.88,dt);
   leaf.angle=Math.max(-12,Math.min(12,leaf.angle+leaf.velocity*dt));
-  if(write)writeLeafPose(leaf,writeShadow);
+  if(write){
+    const pose=`translate(${leaf.x},${leaf.y}) rotate(${(leaf.base+leaf.angle).toFixed(2)})`;
+    if(leaf.pose!==pose){leaf.pose=pose;leaf.node.setAttribute('transform',pose);}
+    if(writeShadow&&leaf.shadowPose!==pose){leaf.shadowPose=pose;leaf.shadow.setAttribute('transform',pose);}
+  }
 }
 
 /* ── solver: coupled damped springs, exponential damping ──────────── */
@@ -2200,7 +2175,12 @@ function stepPlants(now,dt,write,shWrite,nearCursor){
         if(a>16)a=16;else if(a<-16)a=-16;
         C.a[i]=a;angle+=a*Math.PI/180;
         for(const leaf of C.leaves[i])stepLeaf(leaf,stemX,stemY,angle,now,dt,vis,shWrite,nearCursor,interacting);
-        if(vis)writeJointPose(C,i,a,shWrite);
+        if(vis){
+          const tr=`translate(0,${C.segLens[i].toFixed(1)}) rotate(${a.toFixed(2)})`;
+          if(C.pose[i]!==tr){C.pose[i]=tr;C.joints[i].setAttribute('transform',tr);}
+          /* the blurred shadow clone tolerates a much lower update rate */
+          if(shWrite&&C.shadowPose[i]!==tr){C.shadowPose[i]=tr;C.sjoints[i].setAttribute('transform',tr);}
+        }
       }
       C.started=true;
       tip+=Math.abs(C.v[C.n-1]); nc++;
@@ -2330,18 +2310,8 @@ function tick(now){
     lastAmbience=now;
     if(SPORES.length) drawSpores(now,elapsedFrames,tipMotion,nearCursor);
   }
-  const candidate=!moving&&!panelOpen?pendingGpuFoliage:null;
-  if(candidate||(gpuFoliage&&(moving||needsRelight||(!panelOpen&&elapsed>=interval-1)))){
-    const frame={x:px,y:py,zoom,width:viewWidth,height:viewHeight,perspective:FOLIAGE_PERSPECTIVE};
-    if(candidate){
-      // Draw from this tick's camera and solver pose before changing either layer's visibility.
-      if(candidate.draw(frame)){
-        gpuFoliage=candidate;pendingGpuFoliage=null;
-        for(const plant of PLANT_HOLDERS)syncPlantVisibility(plant);
-        candidate.canvas.style.visibility='';
-      }
-    }else gpuFoliage.draw(frame);
-  }
+  if(gpuFoliage&&(moving||needsRelight||(!panelOpen&&elapsed>=interval-1)))
+    gpuFoliage.draw({x:px,y:py,zoom,width:viewWidth,height:viewHeight,perspective:FOLIAGE_PERSPECTIVE});
   if(moving)wakeScene();
   else if(ambienceReady||(!panelOpen&&lightStrength))idleTimer=setTimeout(wakeScene,interval);
 }
