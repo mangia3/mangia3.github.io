@@ -268,6 +268,7 @@ body.hex .live.sat .mark{top:23%;width:25px;height:25px}
 body.hex .live .pgloss{display:-webkit-box;-webkit-box-orient:vertical;
   -webkit-line-clamp:2;line-clamp:2;overflow:hidden}
 body.hex .live.xl .pgloss,body.hex .live.xlp .pgloss,body.hex .live.lg .pgloss{-webkit-line-clamp:3;line-clamp:3}
+body.hex :is([data-id="prosthetic-biosensing"],[data-id="translating-humanity"]) .pname{white-space:normal}
 body.hex [data-id="4sight-v2"] .pgloss{font-size:7px;letter-spacing:.04em;line-height:1.35}
 /* notes: barely larger than a background cell, but lit */
 body.hex .nt .mark{width:22px;height:22px;top:19%}
@@ -373,6 +374,8 @@ const rr=(a,b)=>a+rnd()*(b-a);
 const ri=(a,b)=>Math.floor(rr(a,b+1));
 const f1=v=>v.toFixed(1);
 const MARK={
+'prosthetic-sensor':`<svg viewBox="0 0 40 40"><path d="M8 4h15l-3 12-3 3H13L9 14 8 4zM14 21v11l-3 4h16l-3-3-6-2V21"/><circle cx="16" cy="19" r="3"/><circle cx="28" cy="10" r="6"/><circle cx="28" cy="10" r="2"/><path d="M22 10h-3M28 16v4h-7"/></svg>`,
+'humanity-logic':`<svg viewBox="0 0 40 40"><path d="M11 5H6v30h5M29 5h5v30h-5M20 27c-2-2-9-6-9-11 0-6 7-7 9-2 2-5 9-4 9 2 0 5-7 9-9 11z"/><circle cx="37" cy="8" r="1.3"/><path d="M15 32h10"/></svg>`,
 silk:`<svg viewBox="0 0 40 40"><path d="M20 2v36M4 9l32 22M4 31L36 9M2 20h36"/><path d="M20 8c-6 3-9 8-8 12 1 5 5 8 8 9 3-1 7-4 8-9 1-4-2-9-8-12z"/><path d="M20 14c-3.5 2-5 5-4.5 7.5.5 3 3 4.5 4.5 5 1.5-.5 4-2 4.5-5 .5-2.5-1-5.5-4.5-7.5z"/></svg>`,
 heart:`<svg viewBox="0 0 40 40"><path class="mf" d="M20 35C9 25 4 18 7 12s11-5 13 1c2-6 10-7 13-1s-2 13-13 23z"/><path d="M20 35C9 25 4 18 7 12s11-5 13 1c2-6 10-7 13-1s-2 13-13 23z"/><path d="M20 13V2M20 6c-4-1-7-3-9-6M20 6c4-1 7-3 9-6"/><path d="M11 20l4-4 3 9 4-13 3 8 4-3"/></svg>`,
 fork:`<svg viewBox="0 0 40 40"><path d="M20 38V22M20 22c0-6-6-9-10-14M20 22c0-6 6-9 10-14"/><path class="mf" d="M6 6a3.5 3.5 0 100 7 3.5 3.5 0 000-7z"/><path d="M10 8C7 9 5 7 5 4M10 8C9 5 11 2 14 3M30 8c3 1 5-1 5-4M30 8c1-3-1-6-4-5"/></svg>`,
@@ -1127,6 +1130,37 @@ const WORK=[
 <p>Vascular systems minimise pumping work through a fixed radius-cubed branching relation. Tissue scaffolds and microfluidics are usually laid out by convention instead. Simulate both.</p>`,
  facts:{Method:'CFD comparison',Tools:'FEniCS / OpenFOAM',Output:'Note and geometry library'}, //,Target:'bioRxiv'
  links:[]},
+{col:7,row:3,infill:1,label:'Prosthetic Biosensing',
+  cat:'project', tier:'md', id:'prosthetic-biosensing',
+  gloss:'When the socket stops recovering', mark:'prosthetic-sensor', stage:'Project',
+  taxon:'Prosthetic Biosensing',
+  title:'Monitoring the prosthetic socket microclimate',
+  body:`<p>A prosthetic liner can trap heat and sweat while repeatedly loading the skin. A moisture sensor can tell you that conditions have changed, but not whether the change is local, what happened during walking, or whether a break actually helps.</p>
+  <p>We built a dual-site, 2 kHz AC impedance-sensitive instrument around concentric copper electrodes, two temperature sensors, a local force-sensitive resistor and an ESP32-C6. The browser dashboard uses an individual baseline to track local electrode and thermal changes, cumulative wet-loading exposure, loading cycles under elevated moisture, conditional threshold forecasts and recovery toward baseline.</p>
+  <p>The bench prototype responded to moisture, heat and loading. One recorded session contains 2,473 slow observations and a thermal half-return of 89.69 seconds. The post-demo research version uses quality-gated robust regression; on that single recorded trial, persistence outperformed trend candidates for temperature and no electrode forecast qualified. The archive preserves these results alongside reconstruction files, automated tests and a deterministic simulator. It is a research instrument, not a clinically validated injury predictor.</p>
+  <p>Team project, ECE 4781/6781 at Georgia Tech, with Grant Arnold, Marco Antonio de Oliveira Batista and Lasya Koratamaddi.</p>`,
+  facts:{
+    Hardware:'ESP32-C6 · AD9833 · ADS1115 · dual TMP117 · concentric copper probes · FSR',
+    Analysis:'Differential sensing, cumulative exposure, robust trend forecasting, recovery',
+    Evidence:'Working bench prototype; one historical trial; synthetic and retrospective validation',
+    Status:'Completed prototype; calibration and clinical validation remain future work'
+  },
+  links:[
+    ['GitHub','https://github.com/mangia3/Prosthetic-Biosensing-System',0],
+    ['Design report (PDF)','docs/Angia-2026-Prosthetic-Microclimate-Monitoring.pdf',0]
+  ]
+},
+{col:0,row:3,infill:1,label:'Translating Humanity',
+  cat:'paper', tier:'md', id:'translating-humanity',
+  gloss:'What proof leaves behind', mark:'humanity-logic', stage:'Proof',
+  taxon:'Translating Humanity', title:'Translating Humanity',
+  body:`<p>What happens when you try to translate a poem about humanity into first-order logic?</p>
+  <p>I began with a finite model of affective experience and a self-imposed rule: an experience is admissible only if it can be deductively justified. The construction characterizes the feasible sets and the residual that optimization cannot preserve. It then asks whether that residual can be identified with humanity from within the formal theory itself.</p>
+  <p>By constructing two expansions of the same model, the proof establishes that the proposed identifying sentence is independent of the encoded theory. No extension restricted to consequences already derivable in the original language can establish it. The interpretation requires a premise supplied from outside the construction. The result is deliberately conditional: it is about the limits of this formal representation, not a mathematical definition of humanity.</p>
+  <p>A poem translated into a proof, and a proof about what translation cannot recover.</p>`,
+  facts:{Form:'Mathematical / philosophical proof',Method:'Finite constrained optimization · first-order logic · model expansions',Theme:'Deductive justification and the limits of representing the self'},
+  links:[['Read the proof (PDF)','docs/Angia-2026-Translating-Humanity.pdf',0]]
+}
 ];
 
 /* ══════════════════════════════════════════════════════════════════
@@ -1345,17 +1379,17 @@ WORK.forEach(w=>{
     box.x += HEX_OFFSET[w.id].x;
     box.y += HEX_OFFSET[w.id].y;
   }
-  const plaque=w.cat.startsWith('plaque');
+  const plaque=w.cat.startsWith('plaque'), label=w.label||w.id;
   const body=
     `<div class="halo"></div>`+
-    (plaque?'':`<div class="print">${makePrint()}</div>`)+
+    (plaque||(MODE==='hex'&&w.infill)?'':`<div class="print">${makePrint()}</div>`)+
     `<div class="mark">${MARK[w.mark]||''}</div>`+
     `<div class="stage${w.unbuilt?' idea':''}">${w.stage}</div>`+
-    `<div class="plate"><span class="pname">${w.id}</span><span class="pgloss">${w.gloss}</span></div>`+
+    `<div class="plate"><span class="pname">${label}</span><span class="pgloss">${w.gloss}</span></div>`+
     (MODE==='rect'?`<div class="rim"></div>`:'');
   const t=mkTile(box,'live'+(plaque?' plaque':'')+(w.cat==='note'?' nt':''),tier,body);
   t.tabIndex=0; t.setAttribute('role','button'); t.dataset.id=w.id;
-  t.setAttribute('aria-label',`${w.id} — ${w.gloss}. ${KIND[w.cat]}.`);
+  t.setAttribute('aria-label',`${label} — ${w.gloss}. ${KIND[w.cat]}.`);
   const d=DEPTH[tier];
   t.style.transform=`translateZ(${d}px)`;
   const sh=document.createElement('div');
@@ -1378,8 +1412,9 @@ WORK.forEach(w=>{
    ────────────────────────────────────────────────────────────────── */
 const GAPCELLS=(function(){
   const RX=4,RY=3,out=new Set(),bucket={};   // finer partition = tighter spread
+  // Keep the seeded shuffle stable. take() still excludes occupied cells.
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
-    if(occ.has(c+','+r))continue;
+    if(occ.has(c+','+r)&&!(MODE==='hex'&&WORK.some(w=>w.infill&&w.col===c&&w.row===r)))continue;
     const k=Math.min(RX-1,Math.floor(c/COLS*RX))+','+Math.min(RY-1,Math.floor(r/ROWS*RY));
     (bucket[k]=bucket[k]||[]).push([c,r]);
   }
@@ -1929,7 +1964,7 @@ function openPanel(id,skipHash){
     `<div class="pmark">${MARK[w.mark]||''}</div>`+
     `<p class="pkind${w.unbuilt?' idea':''}">${KIND[w.cat]}</p>`+
     `<p class="ptax">${w.taxon}</p>`+
-    `<h2 class="pcode" id="pcode">${w.id}</h2>`+
+    `<h2 class="pcode" id="pcode">${w.label||w.id}</h2>`+
     `<p class="pgl">${w.gloss}</p>`+
     (w.title?`<h3 class="ptitle">${w.title}</h3>`:'')+
     `<div class="pbody">${w.body}</div>`+
