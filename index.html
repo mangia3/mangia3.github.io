@@ -880,7 +880,7 @@ const WORK=[
  facts:{Award:'1st place, Data Science track, HooHacks 2025',Method:'Graph attention network, federated training',Stack:'PyTorch Geometric · PySyft · Synthea · NetworkX'},
  links:[['Devpost','https://devpost.com/software/medgraph',0],['GitHub','https://github.com/kaustubhbhal/MedGraph',0],['HooHacks 2025','https://hoohacks-2025.devpost.com/',0]]},
 
-{col:2,row:4,cat:'project',id:'chiroptera',gloss:'The Batmobile, but like, not',mark:'bat',stage:'Project',
+{col:2,row:4,plantCell:{col:2,row:4,tier:'xl'},cat:'project',tier:'xlp',id:'chiroptera',gloss:'The Batmobile, but like, not',mark:'bat',stage:'Project',
  taxon:'Chiroptera',title:'A folding bat-wing sail and a whale-form hull, prototyped and tested',
  body:`<p>Conventional sailboats make two concessions. They trade interior volume for stability, and they carry a fixed vertical mast that sets the clearance requirement for every dock and storage bay the boat will ever use. Chiroptera answers both with one idea taken from bat wing anatomy.</p>
 <div class="pshots"><img class="wide" loading="lazy" decoding="async" src="assets/chiroptera/prototype.jpg" width="1000" height="563" alt="In-scene rendering of Chiroptera under way with the bat-wing rig deployed"></div>
@@ -1050,7 +1050,7 @@ const WORK=[
  facts:{Method:'Controlled benchmark',Baselines:'Random search, CMA-ES, Bayesian optimisation',Output:'Paper and reproducible harness'}, //,Target:'GECCO / TELO'
  links:[]},
 
-{col:9,row:5,cat:'paper',id:'immune-anomaly',gloss:'Immune-inspired anomaly detection',mark:'pollen',stage:'Proposal',unbuilt:1,
+{col:10,row:4,plantCell:{col:9,row:5},cat:'paper',id:'immune-anomaly',gloss:'Immune-inspired anomaly detection',mark:'pollen',stage:'Proposal',unbuilt:1,
  taxon:'Lymphocytus',title:'Do immune-inspired anomaly detectors beat modern baselines?',
  body:`<p><strong>Proposal.</strong></p>
 <p>Artificial immune systems are a large literature with thin modern benchmarking. Self and non-self discrimination and clonal selection map well onto intrusion detection in security.</p>
@@ -1096,7 +1096,7 @@ const WORK=[
  facts:{Method:'Human-centered and speculative design',Analysis:'Grounded theory, 14 themes to 4 insight statements',Sample:'Eight semi-structured interviews',Status:'Publication in preparation'},
  links:[['Paper (PDF)','docs/Yellanki-Angia-etal-2026-Menstrual-Health-Speculative-Design.pdf',0]]},
 
-{col:9,row:4,cat:'concept',id:'natural-intelligence',gloss:'An installation that answers a stranger\u2019s challenge with an organism',mark:'mural',stage:'Idea',unbuilt:1,
+{col:8,row:5,plantCell:{col:9,row:4},cat:'concept',id:'natural-intelligence',gloss:'An installation that answers a stranger\u2019s challenge with an organism',mark:'mural',stage:'Idea',unbuilt:1,
  taxon:'Natural Intelligence',title:'A biomimicry art and science installation',
  body:`<p><strong>Ideation & planning.</strong></p>
 <p>Three elements to make the argument that nature has already solved most problems you wish to explore.</p>
@@ -1141,8 +1141,8 @@ const WORK=[
 <p>Vascular systems minimise pumping work through a fixed radius-cubed branching relation. Tissue scaffolds and microfluidics are usually laid out by convention instead. Simulate both.</p>`,
  facts:{Method:'CFD comparison',Tools:'FEniCS / OpenFOAM',Output:'Note and geometry library'}, //,Target:'bioRxiv'
  links:[]},
-{col:4,row:3,plantCell:{col:7,row:3},infill:1,label:'Prosthetic Biosensing',
-  cat:'project', tier:'md', id:'prosthetic-biosensing',
+{col:4,row:3,plantCell:{col:7,row:3,tier:'md'},infill:1,label:'Prosthetic Biosensing',
+  cat:'project', tier:'xlp', id:'prosthetic-biosensing',
   gloss:'When the socket stops recovering', mark:'prosthetic-sensor', stage:'Project',
   taxon:'Prosthetic Biosensing',
   title:'Monitoring the prosthetic socket microclimate',
@@ -1172,14 +1172,14 @@ const WORK=[
   facts:{Form:'Mathematical / philosophical proof',Method:'Finite constrained optimization · first-order logic · model expansions',Theme:'Deductive justification and the limits of representing the self'},
   links:[['Read the proof (PDF)','docs/Angia-2026-Translating-Humanity.pdf',0]]
 },
-  {col:5,row:7,infill:1,preserveDecor:1,label:'Melittin',cat:'paper',tier:'md',id:'melittin-crc',gloss:'A bee’s defence against cancer?',mark:'melittin-bee',stage:'Study',
+  {col:6,row:8,infill:1,preserveDecor:1,label:'Melittin',cat:'paper',tier:'md',id:'melittin-crc',gloss:'A bee’s defence against cancer?',mark:'melittin-bee',stage:'Study',
     taxon:'Apis mellifera · DLD-1',title:'Melittin from honeybee venom and colorectal cancer',
     body:`<p>A honeybee sting is a chemical defence. What happens when one of the molecules responsible for that defence is isolated and applied to a cancer cell culture?</p>
 <p>This experimental study tested purified melittin against DLD-1 human colorectal adenocarcinoma cells, using a 48-hour concentration-response CCK-8 assay, fluorescence microscopy, and a separate DNA-content analysis. The fitted metabolic IC₅₀ was 15.34 µg/mL; only the 20 µg/mL condition was significantly different from the untreated control. The near-IC₅₀ pooled sample had an unusually high debris fraction (91.8%, compared with 5.2% in control).</p>
 <p>The observations motivate further work on membrane injury, selectivity and delivery, not a claim of a cancer therapy. The small number of within-experiment replicates, pooling and uncertain DNA gates prevent conclusions about cell cycle arrest or the mechanism of death. The expanded report explores how a natural defensive peptide might inform oncology while acknowledging precisely what the experiments cannot establish.</p>`,
     facts:{Model:'DLD-1 human colorectal adenocarcinoma',Methods:'CCK-8 · fluorescence microscopy · Muse cell cycle analysis',Finding:'48 h metabolic IC₅₀ estimate: 15.34 µg/mL',Status:'Completed preliminary in vitro study'},
     links:[['Research report (PDF)','docs/Angia-2026-Melittin-Colorectal-Cancer.pdf',0]]},
-  {col:7,row:3,infill:1,preserveDecor:1,label:'Bio-AI Ethics',cat:'paper',tier:'md',id:'open-biological-ai',gloss:'Who gets to release it?',mark:'bio-ai-governance',stage:'Essay',
+  {col:7,row:3,infill:1,preserveDecor:1,label:'Bio-AI Ethics',cat:'paper',tier:'xlp',id:'open-biological-ai',gloss:'Who gets to release it?',mark:'bio-ai-governance',stage:'Essay',
     taxon:'AI ethics · Biosecurity',title:'The Ethics of Open Biological AI: Scientific Access, Biosecurity, and the Governance of Generative Models',
     body:`<p>When the weights of a biological AI model are released, the benefits of scientific openness travel with capabilities that may be difficult to recall. Who should decide what is open, what warrants restriction, and who gets to participate in that decision?</p>
 <p>This extended ethical and policy analysis examines open biological AI through beneficence, non-maleficence, autonomy, justice and explicability. It distinguishes access to data, predictions, code, hosted services and model weights, considering scientific reproducibility, defensive research, equitable access, dual-use risk and responsibility across the release lifecycle.</p>
@@ -1342,8 +1342,11 @@ function tileShadow(w,h,blur){
    spill from right where the important work is. */
 const NEARBIG=new Set();
 WORK.forEach(w=>{
-  const t=w.tier||TIER[w.cat]; if(t!=='xl'&&t!=='xlp'&&t!=='lg')return;
-  if(MODE==='hex') hexNeighbours(w.col,w.row).forEach(([c,r])=>NEARBIG.add(c+','+r));
+  if(MODE==='hex'&&w.preserveDecor)return;
+  const plantCell=MODE==='hex'?w.plantCell:null;
+  const t=plantCell?.tier||w.tier||TIER[w.cat]; if(t!=='xl'&&t!=='xlp'&&t!=='lg')return;
+  const {col,row}=plantCell||w;
+  if(MODE==='hex') hexNeighbours(col,row).forEach(([c,r])=>NEARBIG.add(c+','+r));
   else{const[sc,sr]=SPAN[w.cat];
     for(let r=w.row-1;r<=w.row+sr;r++)for(let c=w.col-1;c<=w.col+sc;c++)NEARBIG.add(c+','+r);}
 });
@@ -1448,7 +1451,8 @@ WORK.forEach(w=>{
   t.insertBefore(sh,t.firstChild);
   SHADOW.push({el:t,sh,depth:d,cx:+t.dataset.cx,cy:+t.dataset.cy});
   if(MODE!=='hex'||!w.preserveDecor){
-    LIVE.push(MODE==='hex'&&w.plantCell?boxFor(w.plantCell,tier):box);
+    const plantCell=MODE==='hex'?w.plantCell:null;
+    LIVE.push(plantCell?boxFor(plantCell,plantCell.tier||tier):box);
   }
 });
 
