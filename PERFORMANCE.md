@@ -80,4 +80,6 @@ Chrome trace resource events recorded 1,106,426 → 1,108,259 local bytes on col
 
 The follow-up placements move Bio-AI Ethics and Melittin farther from Period Futures and Madabhushi. After the final moves and Foveate-size adjustments, all 703 wall polygon pairs and 222 screen-projected comparisons passed on desktop, high-DPI desktop, and emulated mobile. All 25 cavities and 49 plant artwork and anchor hashes matched the initial layout. The startup measurements above used the initial placements.
 
+The filler strip adds ten substrate hexes between the two groups. Desktop, high-DPI desktop, and emulated mobile checks matched all 124 existing substrate and cavity faces, with the right side translated by one hex. The 49 plant artworks matched, the 703 tile polygon pairs passed, and Chrome reached the far-right tile at the widened pan bounds. The overview is `filler-column-desktop.png`.
+
 Recordings, filmstrips, steady-state screenshots, trace data, and raw timing and validation JSON are in `%TEMP%\portfolio-two-works-review`. Open `review.html` for the visual comparisons. The mobile and CPU throttle results use Chrome emulation.

@@ -1197,6 +1197,9 @@ document.body.className=MODE;
 const COLS=16,ROWS=10;
 const TW=150,TH=124,TG=7;                         // rect cell
 const HR=86,HW=Math.sqrt(3)*HR,HVS=1.5*HR;       // hex cell
+// Insert a filler column before the proposals, keeping the seeded lattice intact.
+const FILLER_COL=9;
+const columnShift=col=>MODE==='hex'&&col>=FILLER_COL?HW:0;
 
 const SPAN={project:[2,2],bigpaper:[2,3],paper:[1,2],lab:[2,1],note:[1,1],plaqueBig:[2,2],plaqueSat:[1,1],
             research:[2,3],expt:[1,2],shelf:[2,3],concept:[1,2],labhub:[2,2]};
@@ -1313,7 +1316,8 @@ if(MODE==='rect'){
     const sum=HEXR[w.tier||TIER[w.cat]]+HEXR[o.tier||TIER[o.cat]];
     const a=hexCentre(w.col,w.row), b=hexCentre(o.col,o.row);
     const ao=HEX_OFFSET[w.id]||{x:0,y:0}, bo=HEX_OFFSET[o.id]||{x:0,y:0};
-    const dx=Math.abs(a.cx+ao.x-b.cx-bo.x), dy=Math.abs(a.cy+ao.y-b.cy-bo.y);
+    const dx=Math.abs(a.cx+ao.x+columnShift(w.col)-b.cx-bo.x-columnShift(o.col));
+    const dy=Math.abs(a.cy+ao.y-b.cy-bo.y);
     // Test the actual hexagon edges after offsets, including unequal sizes.
     const clearance=Math.sqrt(3)*HR*sum/2;
     if(dx<clearance-0.01 && dx/2+Math.sqrt(3)*dy/2<clearance-0.01)
@@ -1431,7 +1435,7 @@ WORK.forEach(w=>{
     `<div class="stage${w.unbuilt?' idea':''}">${w.stage}</div>`+
     `<div class="plate"><span class="pname">${label}</span><span class="pgloss">${w.gloss}</span></div>`+
     (MODE==='rect'?`<div class="rim"></div>`:'');
-  const t=mkTile(box,'live'+(plaque?' plaque':'')+(w.cat==='note'?' nt':''),tier,body);
+  const t=mkTile({...box,x:box.x+columnShift(w.col)},'live'+(plaque?' plaque':'')+(w.cat==='note'?' nt':''),tier,body);
   t.tabIndex=0; t.setAttribute('role','button'); t.dataset.id=w.id;
   t.setAttribute('aria-label',`${label} — ${w.gloss}. ${KIND[w.cat]}.`);
   const d=DEPTH[tier];
@@ -1498,26 +1502,7 @@ const GAPCELLS=(function(){
   return out;
 })();
 
-/* ── regular substrate, with intentional cavities ────────────── */
-for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
-  if(MODE==='rect'&&occ.has(c+','+r))continue;
-  const cavity=GAPCELLS.has(c+','+r);
-  const radius = MODE==='hex'?(cavity?CAVITY_RADIUS:BG_RADIUS):undefined;
-  const box=boxFor({col:c,row:r,span:[1,1],radius},'dec');
-  if(MODE==='hex'){
-    // Retain the wall's existing pan bounds even when edge fillers are culled.
-    const slot=boxFor({col:c,row:r,radius:CAVITY_RADIUS},'dec');
-    WALL_W=Math.max(WALL_W,slot.x+slot.w);WALL_H=Math.max(WALL_H,slot.y+slot.h);
-  }
-  const roll=rnd();
-  if(cavity){
-    mkTile(box,'gap',null,'<div class="inner"></div>'+substrate(box.w,box.h));
-    GAPS.push({cx:box.x+box.w/2, x:box.x, y:box.y, w:box.w, h:box.h,
-               soilY:box.y+box.h*SOIL_TOP,          // exact surface to plant on
-               r:radius!==undefined?radius:1, row:r,
-               nearBig:NEARBIG.has(c+','+r)});
-    continue;
-  }
+function fillerArt(box){
   let extra='';
   if(rnd()<0.3){const s=rr(26,70);
     extra+=`<div class="blotch" style="width:${s.toFixed(0)}px;height:${(s*rr(.6,1.1)).toFixed(0)}px;left:${rr(-10,Math.max(2,box.w-26)).toFixed(0)}px;top:${rr(-8,Math.max(2,box.h-26)).toFixed(0)}px;background:rgba(88,64,38,${rr(.16,.36).toFixed(2)})"></div>`;}
@@ -1530,11 +1515,35 @@ for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
     extra+=`<div class="rivet" style="left:${rr(5,Math.max(7,box.w-8)).toFixed(0)}px;top:${rr(5,Math.max(7,box.h-8)).toFixed(0)}px"></div>`;
   const m=rnd();
   const mat = m<0.16?'rst' : m<0.44?'mtl' : 'con';
+  return {mat,html:`<div class="print">${makePrint()}</div>`+extra};
+}
+
+/* ── regular substrate, with intentional cavities ────────────── */
+for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+  if(MODE==='rect'&&occ.has(c+','+r))continue;
+  const cavity=GAPCELLS.has(c+','+r),shiftX=columnShift(c);
+  const radius = MODE==='hex'?(cavity?CAVITY_RADIUS:BG_RADIUS):undefined;
+  const box=boxFor({col:c,row:r,span:[1,1],radius},'dec');
+  const displayBox={...box,x:box.x+shiftX};
+  if(MODE==='hex'){
+    // Retain the pan bounds even when edge fillers are culled.
+    const slot=boxFor({col:c,row:r,radius:CAVITY_RADIUS},'dec');
+    WALL_W=Math.max(WALL_W,slot.x+slot.w+shiftX);WALL_H=Math.max(WALL_H,slot.y+slot.h);
+  }
+  const roll=rnd();
+  if(cavity){
+    mkTile(displayBox,'gap',null,'<div class="inner"></div>'+substrate(box.w,box.h));
+    GAPS.push({cx:box.x+box.w/2, x:box.x, y:box.y, w:box.w, h:box.h, shiftX,
+               soilY:box.y+box.h*SOIL_TOP,          // exact surface to plant on
+               r:radius!==undefined?radius:1, row:r,
+               nearBig:NEARBIG.has(c+','+r)});
+    continue;
+  }
   // Consume the same seeded artwork choices even for omitted fillers. This
   // preserves all subsequent cavity artwork, plant species, and plant anchors.
-  const print=makePrint();
+  const {mat,html}=fillerArt(box);
   if(MODE==='hex'&&cullBackground(c,r))continue;
-  const t=mkTile(box,mat,null,`<div class="print">${print}</div>`+extra);
+  const t=mkTile(displayBox,mat,null,html);
   /* Every translateZ inside a preserve-3d context is a layer the compositor
      must sort and rasterise, so relief is rationed: about a quarter of the
      background is raised rather than half, and the shallowest tier is gone
@@ -1548,6 +1557,16 @@ for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
        are re-lit every frame, which is what keeps the pan responsive */
     t.style.filter=`drop-shadow(${(-d*0.42).toFixed(1)}px ${(d*0.56).toFixed(1)}px ${(d*0.8+5).toFixed(0)}px rgba(6,4,2,.72))`;
   }
+}
+if(MODE==='hex'){
+  const wallSeed=seed;
+  seed=20261211;
+  for(let row=0;row<ROWS;row++){
+    const box=boxFor({col:FILLER_COL,row,radius:BG_RADIUS},'dec');
+    const {mat,html}=fillerArt(box);
+    mkTile(box,mat,null,html);
+  }
+  seed=wallSeed;
 }
 
 /* ── normalise every specimen to fill its own frame ─────────────────
@@ -1818,8 +1837,9 @@ function canPlant(x,y,type,scale,cap){
   }
   return true;
 }
-function tryPlant(x,y,type,scales,cap){
-  for(const s of scales) if(canPlant(x,y,type,s,cap)) return makePlant(x,y,type,s);
+function tryPlant(x,y,type,scales,cap,shiftX){
+  // Test clearances in the seeded lattice and mount beside the rendered cavity.
+  for(const s of scales) if(canPlant(x,y,type,s,cap)) return makePlant(x+shiftX,y,type,s);
   return false;
 }
 
@@ -1845,9 +1865,9 @@ function plantGap(g){
   const fill = g.w/172;
   const sScales = tiny ? [fill*0.72,fill*0.58,fill*0.46]
                        : [fill,fill*0.84,fill*0.68,fill*0.54];
-  if(tiny){ tryPlant(g.cx, floorY, 'mossmound', sScales, cap); }
+  if(tiny){ tryPlant(g.cx, floorY, 'mossmound', sScales, cap, g.shiftX); }
   else for(let k=0;k<SITTERS.length;k++){
-    if(tryPlant(g.cx, floorY, SITTERS[(sj+k)%SITTERS.length], sScales, cap)){ sj+=k+1; break; }
+    if(tryPlant(g.cx, floorY, SITTERS[(sj+k)%SITTERS.length], sScales, cap, g.shiftX)){ sj+=k+1; break; }
   }
 
   /* 2 · and something spills over the lower lip. Try the next species in
@@ -1862,7 +1882,7 @@ function plantGap(g){
                              : [0.56,0.48,0.40,0.33,0.27,0.22];
     for(let k=0;k<HANGERS.length;k++){
       const type=HANGERS[(hi+k)%HANGERS.length];
-      if(tryPlant(g.cx+off*(rnd()<.5?-1:1), seamY, type, scales, cap)){ hi+=k+1; break; }
+      if(tryPlant(g.cx+off*(rnd()<.5?-1:1), seamY, type, scales, cap, g.shiftX)){ hi+=k+1; break; }
     }
   }
 }
@@ -2091,7 +2111,12 @@ function makeSpores(){
 ANCHORS.forEach(A=>{for(let i=0;i<15;i++)SPORES.push({
   x:A.x+rr(-115,115),y:A.y+rr(-30,A.span*.85),r:rr(.7,2.3),o:rr(.3,1),
   ph:rr(0,6.283),dx:rr(-.05,.05),dy:rr(-.11,-.02),swirl:rr(.4,1.5),home:A});});
-for(let i=0;i<90;i++){const A={x:rr(0,WALL_W),y:rr(0,WALL_H),span:WALL_H*.5};
+const originalWidth=WALL_W-columnShift(COLS-1);
+for(let i=0;i<90;i++){
+  const x=rr(0,originalWidth),y=rr(0,WALL_H);
+  const row=Math.round((y-HOY-HR)/HVS);
+  const seam=hexCentre(FILLER_COL,row).cx-HW/2;
+  const A={x:x+(x>=seam?columnShift(FILLER_COL):0),y,span:WALL_H*.5};
   SPORES.push({x:A.x,y:A.y,r:rr(.5,1.6),o:rr(.18,.6),ph:rr(0,6.283),
     dx:rr(-.04,.04),dy:rr(-.08,-.01),swirl:rr(.3,1.2),home:A});}
 }
