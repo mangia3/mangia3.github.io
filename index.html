@@ -1215,21 +1215,20 @@ const BG_OVERLAP_LIMIT=0.20, BG_LIVE_MARGIN=2; // Area fraction; margin in pixel
    noticeably larger than a bare satellite would allow at xl 1.40 */
 const HEXR={xl:1.40,xlp:1.28,lg:1.24,md:.98,nt:1.06,sat:.67,dec:.98,
             hub:1.05,sub:.89,tuck:.66,trio:.975,tri:1.04,tris:.90};
-/* Use the substrate's mortar width along both the straight and diagonal entry edges. */
+/* Fit the entry cluster to the regular cells beside and beneath Contact. */
 const ENTRY_TILES=new Set(['about','media','contact']);
 const entrySeam=HW*(1-BG_RADIUS);
 const entrySide=(HW*HEXR.trio+entrySeam)/2;
-const entryX=HW*(1.5-(HEXR.trio+CAVITY_RADIUS)/2)-entrySide-entrySeam;
+// Space the lower pair one lattice column apart and close the seam beside Contact.
+const entryNudge=2*entrySide-HW;
+const entryX=HW*(1.5-(HEXR.trio+CAVITY_RADIUS)/2)-entrySide-entrySeam+entryNudge;
 const entryTop=-HR/2-6;
 const entryPairY=entryTop+HR*(HEXR.xl+HEXR.trio)+(2*entrySeam-entrySide)/Math.sqrt(3);
-// Fit the first engraved filler between About and the next full-width substrate cell.
-const entryFillerRadius=2-(HEXR.xl+BG_RADIUS)/2-(entryX+2*entrySeam)/HW;
-const entryFillerX=entryX+HW*((HEXR.xl+entryFillerRadius)/2-1)+entrySeam;
 /* Fine positioning tweaks for related tiles in hex mode. */
 const HEX_OFFSET={
-  about:{x:entryX-HW,y:entryTop},
+  about:{x:entryX-HW+entryNudge/2,y:entryTop+Math.sqrt(3)*entryNudge/2},
   contact:{x:entryX+entrySide-HW/2,y:entryPairY-HVS},
-  media:{x:entryX-entrySide,y:entryPairY},
+  media:{x:entryX-entrySide+entryNudge,y:entryPairY},
   '4sight':{x:60-HW/2,y:0},
   // Keep the full-size v2 tile against 4sight with the normal mortar seam.
   '4sight-v2':{x:60-HW/2+HW*((HEXR.xlp+HEXR.md+MORTAR)/2-1),y:0}
@@ -1560,13 +1559,6 @@ for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
   // Consume the same seeded artwork choices even for omitted fillers. This
   // preserves all subsequent cavity artwork, plant species, and plant anchors.
   const {mat,html}=fillerArt(box);
-  if(MODE==='hex'&&c===1&&r===0){
-    const filler=boxFor({col:c,row:r,radius:entryFillerRadius},'dec');
-    filler.x+=entryFillerX;
-    filler.y+=6;
-    mkTile(filler,mat,null,html);
-    continue;
-  }
   if(MODE==='hex'&&cullBackground(c,r))continue;
   const t=mkTile(displayBox,mat,null,html);
   /* Every translateZ inside a preserve-3d context is a layer the compositor
