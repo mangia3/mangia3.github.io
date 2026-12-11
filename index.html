@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>the prodigal daughter</title>
+<link rel="icon" href="data:,">
 <meta name="description" content="Maya Angia. Bio-inspired design and endless curiosity">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -36,11 +37,18 @@ body{font-family:var(--body);color:var(--face);-webkit-font-smoothing:antialiase
 #viewport{position:fixed;inset:0;overflow:hidden;perspective:1600px;perspective-origin:50% 46%;cursor:grab;
   background:radial-gradient(150% 130% at 78% -14%,#2C2519 0%,#1E1913 32%,#120F0A 64%,#0A0806 100%)}
 #viewport.dragging{cursor:grabbing}
-#world{position:absolute;top:0;left:0;transform-style:preserve-3d;will-change:transform}
+#world{position:absolute;top:0;left:0;transform-style:preserve-3d;transform-origin:0 0;will-change:transform}
+#gpu-foliage{position:absolute;inset:0;pointer-events:none}
 #wall{position:relative;transform-style:preserve-3d}
 #substrate{position:absolute;inset:0;pointer-events:none}
 
 #atmos{position:fixed;inset:0;pointer-events:none;z-index:30}
+#cursor-light{position:absolute;left:0;top:0;width:280px;height:280px;pointer-events:none;
+  background:radial-gradient(circle,rgba(218,210,165,.075),transparent 69%);opacity:0}
+@media (prefers-reduced-motion:no-preference){
+  body:not(.drag-active) .live:is(:hover,:focus-visible){--lift:3px}
+  body:not(.drag-active) .live.selected{--lift:5px}
+}
 .shaft{position:absolute;top:-30%;height:170%;mix-blend-mode:screen;filter:blur(40px);will-change:opacity}
 .shaft-a{left:56%;width:200px;transform:rotate(12deg);opacity:.09;
   background:linear-gradient(to bottom,rgba(206,190,132,.55),rgba(150,160,100,.1) 52%,transparent)}
@@ -53,6 +61,7 @@ body{font-family:var(--body);color:var(--face);-webkit-font-smoothing:antialiase
 
 /* ── tiles: absolutely positioned so rect and hex share one engine ── */
 .t{position:absolute;transform-style:preserve-3d}
+@media (prefers-reduced-motion:no-preference){.live{transition:transform 180ms ease-out}}
 .tf{position:absolute;inset:0;overflow:hidden}
 .tf::before{content:'';position:absolute;inset:0;pointer-events:none;
   background-image:var(--grainA),var(--grainB);background-size:130px,320px;
@@ -171,9 +180,9 @@ body.rect .nt .tsh .tshc{border-radius:50%}
   backdrop-filter:blur(8px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .46s,visibility .46s}
 #scrim.on{opacity:1;visibility:visible;pointer-events:auto}
 #panel{position:fixed;z-index:51;left:50%;top:50%;width:min(740px,92vw);max-height:86vh;
-  transform:translate(-50%,-50%) scale(.92);opacity:0;pointer-events:none;
+  transform:translate(calc(-50% + var(--panel-x,0px)),calc(-50% + var(--panel-y,0px))) scale(.92);opacity:0;pointer-events:none;
   transition:transform .54s cubic-bezier(.18,.92,.24,1),opacity .36s;
-  overflow-y:auto;overscroll-behavior:contain;color:#1E1A10;
+  overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;color:#1E1A10;
   background:linear-gradient(166deg,#F0EADA,#DED6C2 26%,#C2B9A2 66%,#A09880);
   box-shadow:0 0 0 1px rgba(140,168,106,.44),0 0 70px rgba(94,122,72,.26),0 70px 150px rgba(0,0,0,.86),inset 0 1px 0 rgba(255,255,255,.5)}
 #panel.on{transform:translate(-50%,-50%) scale(1);opacity:1;pointer-events:auto}
@@ -211,7 +220,7 @@ body.rect .nt .tsh .tshc{border-radius:50%}
   opacity:0;transform:translateY(2px);transition:opacity .25s ease,transform .25s ease;
   pointer-events:none;vertical-align:middle}
 .copyToast.show{opacity:1;transform:translateY(0)}
-@media (prefers-reduced-motion:reduce){#hint,#sig,#legend{animation:none;opacity:1}#motes{display:none}}
+@media (prefers-reduced-motion:reduce){#hint,#sig,#legend{animation:none;opacity:1}#motes,#cursor-light{display:none}#panel,#scrim{transition:none}}
 /* ═══ RECT MODE: shape encodes category ═══════════════════════════ */
 body.rect .t{border-radius:0}
 body.rect .tf{border-radius:inherit}
@@ -358,13 +367,13 @@ body.hex .tuck .pgloss{display:none}
 </head>
 <body>
 <div id="viewport"><div id="world"><div id="wall"><div id="substrate"></div></div><div id="flora"></div></div></div>
-<div id="atmos"><div class="shaft shaft-a"></div><div class="shaft shaft-b"></div></div>
+<div id="atmos"><div class="shaft shaft-a"></div><div class="shaft shaft-b"></div><div id="cursor-light"></div></div>
 <div id="vignette"></div>
 <canvas id="motes"></canvas>
 <div id="sig"><div class="sn">Maya Angia</div><div class="sd">Bio-inspired design &middot; Georgia Tech</div></div>
 <div id="hint">highlighted specimens are the work</div>
 <div id="scrim"></div>
-<div id="panel" role="dialog" aria-modal="true" aria-labelledby="pcode" tabindex="-1"><div class="pin" id="pin"></div></div>
+<div id="panel" role="dialog" aria-modal="true" aria-labelledby="pcode" tabindex="-1" inert><div class="pin" id="pin"></div></div>
 <script>
 "use strict";
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -782,9 +791,10 @@ function rosette(scale,P){
     const t=n===1?0.5:i/(n-1);
     const a=180 + (t-0.5)*rr(150,182);            // upward fan
     const L=(40-Math.abs(t-0.5)*22)*scale*rr(.84,1.2);
-    s+=`<g transform="rotate(${f1(a)})">${leaf(L,L*.19,P,false,a<180,'strap')}</g>`;
+    s+=leafJoint(leaf(L,L*.19,P,false,a<180,'strap'),0,0,a,L,L*.19);
   }
-  s+=`<ellipse cx="0" cy="${f1(3*scale)}" rx="${f1(8*scale)}" ry="${f1(4*scale)}" fill="${P.dark}"/>`;
+  s+=plantImage(`<ellipse cx="0" cy="${f1(3*scale)}" rx="${f1(8*scale)}" ry="${f1(4*scale)}" fill="${P.dark}"/>`,
+    [-9*scale,-2*scale,18*scale,10*scale]);
   return s;
 }
 /* Chlorophytum comosum — long straps that arch up and spill back over the
@@ -796,13 +806,13 @@ function spider(scale,P){
     const a=180 + (t-0.5)*rr(190,240);
     const L=(66-Math.abs(t-0.5)*26)*scale*rr(.82,1.24);
     const w=L*0.125, flip=a<180;
-    s+=`<g transform="rotate(${f1(a)})">`+
-       leaf(L,w,P,false,flip,'strap')+
-       `<path d="M${f1((flip?-1:1)*w*.28)},${f1(L*.1)} Q${f1((flip?-1:1)*w*.7)},${f1(L*.55)} ${f1((flip?-1:1)*w*.2)},${f1(L*.9)}"
-          fill="none" stroke="${CREAM.pale}" stroke-width="${f1(w*.4)}" stroke-linecap="round" opacity=".72"/>`+
-       `</g>`;
+    const art=leaf(L,w,P,false,flip,'strap')+
+      `<path d="M${f1((flip?-1:1)*w*.28)},${f1(L*.1)} Q${f1((flip?-1:1)*w*.7)},${f1(L*.55)} ${f1((flip?-1:1)*w*.2)},${f1(L*.9)}"
+        fill="none" stroke="${CREAM.pale}" stroke-width="${f1(w*.4)}" stroke-linecap="round" opacity=".72"/>`;
+    s+=leafJoint(art,0,0,a,L,w);
   }
-  s+=`<ellipse cx="0" cy="${f1(3*scale)}" rx="${f1(10*scale)}" ry="${f1(5*scale)}" fill="${P.dark}"/>`;
+  s+=plantImage(`<ellipse cx="0" cy="${f1(3*scale)}" rx="${f1(10*scale)}" ry="${f1(5*scale)}" fill="${P.dark}"/>`,
+    [-11*scale,-3*scale,22*scale,12*scale]);
   return s;
 }
 /* a low mound of moss tufts for the smallest gaps */
@@ -827,10 +837,9 @@ function basal(scale,P,varie,kind){
   for(let i=0;i<n;i++){
     const a=(i?1:-1)*rr(28,54);
     const L=52*scale*rr(.9,1.15);
-    s+=`<g transform="rotate(${f1(a)})">`+stem(L*.2,2.3*scale,P)+
-       `<g transform="translate(0,${f1(L*.2)})">`+
-       leaf(L,L*(kind==='monstera'?.5:.45),P,varie&&rnd()>.2,a<0,kind)+
-       `</g></g>`;
+    const width=L*(kind==='monstera'?.5:.45);
+    s+=`<g transform="rotate(${f1(a)})">`+stemImage(L*.2,2.3*scale,P)+
+       leafJoint(leaf(L,width,P,varie&&rnd()>.2,a<0,kind),0,L*.2,0,L,width)+`</g>`;
   }
   return s;
 }
@@ -872,10 +881,10 @@ const WORK=[
 {col:2,row:4,cat:'project',id:'chiroptera',gloss:'The Batmobile, but like, not',mark:'bat',stage:'Project',
  taxon:'Chiroptera',title:'A folding bat-wing sail and a whale-form hull, prototyped and tested',
  body:`<p>Conventional sailboats make two concessions. They trade interior volume for stability, and they carry a fixed vertical mast that sets the clearance requirement for every dock and storage bay the boat will ever use. Chiroptera answers both with one idea taken from bat wing anatomy.</p>
-<div class="pshots"><img class="wide" loading="lazy" decoding="async" src="assets/chiroptera/prototype.jpg" alt="In-scene rendering of Chiroptera under way with the bat-wing rig deployed"></div>
+<div class="pshots"><img class="wide" loading="lazy" decoding="async" src="assets/chiroptera/prototype.jpg" width="1000" height="563" alt="In-scene rendering of Chiroptera under way with the bat-wing rig deployed"></div>
 <p class="pcap">In-scene rendering, rig deployed</p>
 <p>The mast folds in three segments mirroring the humerus, radius and phalanges of a bat wing, and a single pull wire drives the whole deployment through a pulley system, so the rig extends or collapses in one motion. The sail is a tensioned ripstop nylon membrane carried on PLA ribs that deform under wind load, giving continuously adaptive camber instead of a fixed cut. Three organisms contributed separately: <em>Mimosa pudica</em> supplied a fast and repeatable folding pattern, earwig hindwing folding informed how the mainsail packs down, and the hull takes its broad midsection and tapered ends from blue whale morphology, which buys interior volume without the drag a boxy hull would carry.</p>
-<div class="pshots"><img loading="lazy" decoding="async" src="assets/chiroptera/design.jpg" alt="Second in-scene rendering on open water"><img loading="lazy" decoding="async" src="assets/chiroptera/rig.jpg" alt="Full-scale side profile with the rig collapsed and figures for scale"><img loading="lazy" decoding="async" src="assets/chiroptera/sail.jpg" alt="Printed PLA and ripstop nylon prototype with the mast extended"></div>
+<div class="pshots"><img loading="lazy" decoding="async" src="assets/chiroptera/design.jpg" width="620" height="349" alt="Second in-scene rendering on open water"><img loading="lazy" decoding="async" src="assets/chiroptera/rig.jpg" width="620" height="333" alt="Full-scale side profile with the rig collapsed and figures for scale"><img loading="lazy" decoding="async" src="assets/chiroptera/sail.jpg" width="620" height="465" alt="Printed PLA and ripstop nylon prototype with the mast extended"></div>
 <p class="pcap">Second rendering &middot; full-scale profile, rig collapsed &middot; printed prototype</p>
 <p>Six sketch concepts were narrowed using a functional matrix, Shah and Helms metrics, a T-chart and a Pugh matrix. The prototype was printed in PLA with a resin hull for water resistance, floated and fan-tested in the pool at the Campus Recreation Center, then checked against CFD and FEA. The competitive landscape is what justified the folding requirement: Balogh's BATWING sail uses bat-inspired battens but does not change shape in use, and the avian-inspired Transition Rig flexes partially without ever fully collapsing. Neither folds.</p>
 <p>Team project for BMED 4740 Bio-Inspired Design under Dr. Jeannette Yen, with Yasha Jeltuhin, Han-Chi Chang, Brigitte Flannery and Alex Cordovado. The next build needs carbon fibre or reinforced blends at the joints, ballast and buoyancy optimisation, and a matched head-to-head against a conventional rig under identical wind.</p>`,
@@ -1407,7 +1416,8 @@ WORK.forEach(w=>{
   t.tabIndex=0; t.setAttribute('role','button'); t.dataset.id=w.id;
   t.setAttribute('aria-label',`${label} — ${w.gloss}. ${KIND[w.cat]}.`);
   const d=DEPTH[tier];
-  t.style.transform=`translateZ(${d}px)`;
+  t.style.setProperty('--depth',`${d}px`);
+  t.style.transform='translateZ(calc(var(--depth) + var(--lift, 0px)))';
   const sh=document.createElement('div');
   sh.className='tsh';
   const blur=Number(((d*1.2+9)/2).toFixed(1));
@@ -1560,33 +1570,41 @@ for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
 // Static vector artwork is shared by the lit and shadow copies. Only the
 // small transforms on the articulation chain remain in the live SVG tree.
 function plantImage(art,[x,y,w,h]){
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}">${art}</svg>`;
-  return `<image x="${x}" y="${y}" width="${w}" height="${h}" href="data:image/svg+xml,${encodeURIComponent(svg)}"/>`;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"
+    viewBox="${x} ${y} ${w} ${h}">${art}</svg>`;
+  return `<image x="${x}" y="${y}" width="${w}" height="${h}" data-art="data:image/svg+xml,${encodeURIComponent(svg)}"/>`;
+}
+function leafJoint(art,x,y,angle,length,width){
+  return `<g class="lf" data-length="${f1(length)}" data-angle="${f1(angle)}" data-x="${f1(x)}"
+    data-y="${f1(y)}" transform="translate(${f1(x)},${f1(y)}) rotate(${f1(angle)})">${plantImage(art,[-width-2,-2,(width+2)*2,length+4])}</g>`;
+}
+function stemImage(length,width,palette){
+  return plantImage(stem(length,width,palette),[-width*2,-width*2,width*4,length+width*4]);
 }
 function trailerChain(segs,segLen,scale,P,kind,varie,leafFrom){
   let inner='';
-  const spriteBounds=[-80*scale,-42*scale,160*scale,142*scale];
   for(let i=segs-1;i>=0;i--){
     const sw=4.2*scale*(1-i/segs*.42);
-    let body=stem(segLen,sw,P);
+    let body=stemImage(segLen,sw,P);
     const shrink=1-i*0.075;
     for(let k=0;k<2;k++){
       const yy=segLen*(.34+k*.42), side=((i+k)%2)?1:-1;
       const L=leafFrom*scale*shrink*rr(.84,1.1);
       if(L<7) continue;
-      body+=`<g transform="translate(${f1(side*2*scale)},${f1(yy)}) rotate(${f1(side*rr(48,80)+rr(-6,6))})">`+
-        stem(L*.2,2*scale,P)+
-        `<g transform="translate(${f1(side*2*scale)},${f1(L*.2)})">`+
-          leaf(L,L*(kind==='monstera'?.5:kind==='ivy'?.48:.44),P,varie&&rnd()>.22,side<0,kind)+
-        `</g></g>`;
+      const angle=side*rr(48,80)+rr(-6,6);
+      const width=L*(kind==='monstera'?.5:kind==='ivy'?.48:.44);
+      body+=`<g transform="translate(${f1(side*2*scale)},${f1(yy)}) rotate(${f1(angle)})">`+
+        stemImage(L*.2,2*scale,P)+
+        leafJoint(leaf(L,width,P,varie&&rnd()>.22,side<0,kind),side*2*scale,L*.2,0,L,width)+
+        `</g>`;
     }
-    inner=`<g class="jt" transform="translate(0,${i===0?0:f1(segLen)}) rotate(0)">${plantImage(body,spriteBounds)}${inner}</g>`;
+    inner=`<g class="jt" transform="translate(0,${i===0?0:f1(segLen)}) rotate(0)">${body}${inner}</g>`;
   }
   return inner;
 }
 function pearlChain(segs,segLen,scale,P){
   let inner='';
-  const spriteBounds=[-80*scale,-42*scale,160*scale,142*scale];
+  const spriteBounds=[-11*scale,-3*scale,22*scale,49*scale];
   for(let i=segs-1;i>=0;i--){
     let body=`<path d="M0,0 Q${f1(1.6*scale)},${f1(segLen*.5)} 0,${f1(segLen)}" fill="none"
       stroke="${P.line}" stroke-width="${f1(2.2*scale)}" stroke-linecap="round"/>`;
@@ -1600,7 +1618,7 @@ function pearlChain(segs,segLen,scale,P){
 }
 function frondChain(segs,segLen,scale,P){
   let inner='';
-  const spriteBounds=[-80*scale,-42*scale,160*scale,142*scale];
+  const spriteBounds=[-35*scale,-10*scale,70*scale,66*scale];
   for(let i=segs-1;i>=0;i--){
     const sc=1-i/segs*.4;
     let body=stem(segLen,2.8*scale*sc,P);
@@ -1615,7 +1633,7 @@ function frondChain(segs,segLen,scale,P){
   return inner;
 }
 
-const PLANTS=[],ANCHORS=[],PLANT_HOLDERS=[];
+const PLANTS=[],ANCHORS=[],PLANT_HOLDERS=[],ARTICULATED=new Map();
 /* Footprint per species at scale 1: [halfWidth, drop below origin, rise above].
    Sitters barely drop and rise a lot; spillers do the opposite. */
 const FOOT={
@@ -1679,11 +1697,12 @@ function makePlant(x,y,type,scale){
     }
   }
 
-  const [hw,drop]=plantFoot(type,scale);
+  const [hw,drop,rise]=plantFoot(type,scale);
   const padX=Math.max(hw+90,150), padY=Math.max(drop+90,150);
   // A static crown is shared by the plant and its silhouette as one SVG image.
   // Each image retains the original plant coordinate system and generated detail.
-  let body=head?plantImage(head,[-padX,-100,padX*2,padY+120]):'';
+  const articulatedHead=type==='airplant'||type==='spider'||LEAFY.has(type);
+  let body=articulatedHead?head:head?plantImage(head,[-hw-12,-rise-12,(hw+12)*2,drop+rise+24]):'';
   chains.forEach((c,i)=>{
     body+=`<g class="ch" data-i="${i}" transform="translate(${f1(c.ox)},${f1(c.oy)})">`+
           `<g class="jt" transform="rotate(${f1(c.lean||0)})">${c.html}</g></g>`;
@@ -1695,14 +1714,17 @@ function makePlant(x,y,type,scale){
     viewBox="${-padX} ${-100} ${padX*2} ${padY+120}"
     style="position:absolute;left:${(-padX).toFixed(0)}px;top:-100px"`;
   holder.innerHTML=`${svgTag} class="psh">${body}</svg>${svgTag}>${body}</svg>`;
+  const art={holder,x,y,padX,padY};
+  syncPlantVisibility(art);
   floraEl.appendChild(holder);
-  PLANT_HOLDERS.push({holder,x,y,padX,padY});
+  PLANT_HOLDERS.push(art);
 
   const shChains=[...holder.children[0].querySelectorAll('.ch')];
   const built=[...holder.children[1].querySelectorAll('.ch')].map((w,wi)=>{
     const joints=[...w.querySelectorAll('.jt')];
     const sjoints=[...shChains[wi].querySelectorAll('.jt')];
     return {joints,sjoints,n:joints.length,pose:[],shadowPose:[],
+      leaves:joints.map(()=>[]),ox:Number(f1(chains[wi].ox)),oy:Number(f1(chains[wi].oy)),
       a:new Float32Array(joints.length),v:new Float32Array(joints.length),
       phase:rr(0,6.283),rate:rr(.7,1.3),stiff:rr(.015,.023),damp:.952,lean:rr(-2,2),
       segLens:joints.map((j,idx)=>{
@@ -1710,9 +1732,40 @@ function makePlant(x,y,type,scale){
         return m?parseFloat(m[1]):0;
       })};
   });
+  const jointLeaves=new Map();
+  for(const chain of built)chain.joints.forEach((joint,i)=>jointLeaves.set(joint,chain.leaves[i]));
+  const roots=[];
+  const shadowLeaves=holder.children[0].querySelectorAll('.lf');
+  const leaves=[...holder.children[1].querySelectorAll('.lf')].map((node,i)=>{
+    const joint=node.closest('.jt');
+    const leaf=readLeaf(node,shadowLeaves[i],joint||holder.children[1],i);
+    (jointLeaves.get(joint)||roots).push(leaf);
+    return leaf;
+  });
   ANCHORS.push({x,y,span:drop+40});
-  if(built.length) PLANTS.push({chains:built, x, y, hw:hw+40, drop:drop+60});
+  if(built.length||leaves.length){
+    const plant={chains:built,leaves,roots,x,y,hw:hw+40,drop:drop+60};
+    PLANTS.push(plant);
+    ARTICULATED.set(holder,plant);
+  }
   return true;
+}
+
+function readLeaf(node,shadow,root,index){
+  let local=new DOMMatrix();
+  for(let n=node;n!==root;n=n.parentNode){
+    const transforms=n.transform.baseVal;
+    let transform=new DOMMatrix();
+    for(let i=0;i<transforms.numberOfItems;i++){
+      const m=transforms.getItem(i).matrix;
+      transform=transform.multiply(new DOMMatrix([m.a,m.b,m.c,m.d,m.e,m.f]));
+    }
+    local=transform.multiply(local);
+  }
+  const {x,y,angle,length}=node.dataset;
+  const tip=local.transformPoint(new DOMPoint(0,Number(length)*.68));
+  return {node,shadow,x,y,base:Number(angle),tipX:tip.x,tipY:tip.y,
+    heading:Math.atan2(local.b,local.a),phase:index*2.399+tip.x*.028,angle:0,velocity:0};
 }
 
 /* ══════════════════════════════════════════════════════════════════
@@ -1788,9 +1841,86 @@ function plantGap(g){
 /* ══════════════════════════════════════════════════════════════════
    PAN — opens on the about tile, top-left
    ══════════════════════════════════════════════════════════════════ */
-let px=0,py=0,vx=0,vy=0,tx=0,ty=0,dragging=false,lastX=0,lastY=0,moved=0,breeze=0;
-const bounds=()=>({minX:Math.min(0,innerWidth-WALL_W-90),maxX:90,
-                   minY:Math.min(0,innerHeight-WALL_H-90),maxY:90});
+const FRAME_MS=1000/60, FOLIAGE_PERSPECTIVE=1600/(1600-54);
+const MIN_ZOOM=.78, MAX_ZOOM=1.32;
+let px=0,py=0,vx=0,vy=0,tx=0,ty=0,zoom=1,zoomTarget=1,dragging=false,moved=0,breeze=0;
+let viewWidth=innerWidth,viewHeight=innerHeight, lastPointerTime=0;
+const fingers=new Map();
+let panPointer=null,pinch=null;
+const cursor={x:0,y:0,dx:0,dy:0,t:-Infinity};
+const gusts=[];
+const wind={x:0,y:0};
+let lastGust=-Infinity,lightStrength=0,lastLightTime=0;
+const cursorLight=document.getElementById('cursor-light');
+
+function foliagePoint(x,y){
+  return [
+    ((x-viewWidth*.5)/FOLIAGE_PERSPECTIVE+viewWidth*.5-px)/zoom,
+    ((y-viewHeight*.46)/FOLIAGE_PERSPECTIVE+viewHeight*.46-py)/zoom
+  ];
+}
+function observeCursor(e){
+  if(RM||panelOpen)return;
+  const now=e.timeStamp,age=now-cursor.t;
+  const dx=age>0&&age<85?(e.clientX-cursor.x)*FRAME_MS/Math.max(age,FRAME_MS/2):0;
+  const dy=age>0&&age<85?(e.clientY-cursor.y)*FRAME_MS/Math.max(age,FRAME_MS/2):0;
+  cursor.x=e.clientX;cursor.y=e.clientY;cursor.dx=dx;cursor.dy=dy;cursor.t=now;
+  const speed=Math.hypot(dx,dy);
+  if(speed>3&&now-lastGust>48){
+    const [x,y]=foliagePoint(cursor.x,cursor.y);
+    const strength=Math.min(1.4,speed/24);
+    if(gusts.length===10)gusts.shift();
+    gusts.push({x,y,dx:dx/speed*strength,dy:dy/speed*strength,t:now});
+    lastGust=now;
+  }
+  wakeScene();
+}
+function windAt(x,y,now,nearCursor){
+  wind.x=0;wind.y=0;
+  for(const g of gusts){
+    const age=now-g.t;
+    const ox=x-g.x-g.dx*age*.045,oy=y-g.y-g.dy*age*.045;
+    const radius=65+age*.10, dist=(ox*ox+oy*oy)/(radius*radius);
+    if(dist<1){
+      const amount=(1-dist)*(1-dist)*Math.max(0,1-age/850);
+      wind.x+=g.dx*amount;wind.y+=g.dy*amount;
+    }
+  }
+  if(nearCursor){
+    const ox=x-nearCursor[0],oy=y-nearCursor[1],d=Math.hypot(ox,oy);
+    if(d<72&&d>0){
+      const amount=(1-d/72)**2*Math.max(0,1-(now-cursor.t)/650);
+      wind.x+=amount*(ox/d*.95+cursor.dx*.04);
+      wind.y+=amount*(oy/d*.95+cursor.dy*.04);
+    }
+  }
+  return wind;
+}
+function updateLight(now){
+  if(RM)return;
+  const target=now-cursor.t<500&&!panelOpen?1:0;
+  const elapsed=Math.min(100,now-lastLightTime);
+  lastLightTime=now;
+  const next=lightStrength+(target-lightStrength)*(1-Math.exp(-elapsed/64));
+  lightStrength=Math.abs(next-target)<.02?target:next;
+  const opacity=lightStrength.toFixed(2);
+  if(cursorLight.style.opacity!==opacity)cursorLight.style.opacity=opacity;
+  if(lightStrength){
+    const transform=`translate3d(${cursor.x-140}px,${cursor.y-140}px,0)`;
+    if(cursorLight.style.transform!==transform)cursorLight.style.transform=transform;
+  }
+}
+
+function setZoom(next,x,y){
+  const z=Math.max(MIN_ZOOM,Math.min(MAX_ZOOM,next));
+  if(z===zoomTarget)return;
+  const ratio=z/zoomTarget;
+  tx=x+(tx-x)*ratio;ty=y+(ty-y)*ratio;
+  zoomTarget=z;
+  vx=vy=0;relight=true;hideHint();wakeScene();
+}
+const bounds=()=>({minX:Math.min(0,viewWidth-WALL_W*zoomTarget-90),maxX:90,
+                   minY:Math.min(0,viewHeight-WALL_H*zoomTarget-90),maxY:90});
 /* Open framed on the about cell rather than jammed against the corner, so the
    entry point and its neighbours are both legible on a phone. */
 (function openOnAbout(){
@@ -1803,38 +1933,99 @@ const bounds=()=>({minX:Math.min(0,innerWidth-WALL_W-90),maxX:90,
   tx=px=Math.max(b.minX,Math.min(b.maxX, innerWidth*fx-ax));
   ty=py=Math.max(b.minY,Math.min(b.maxY, innerHeight*fy-ay));
 })();
+const openingX=px,openingY=py;
 
+function pinchState(){
+  const [a,b]=fingers.values();
+  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
+}
 vpEl.addEventListener('pointerdown',e=>{
-  dragging=true;moved=0;lastX=e.clientX;lastY=e.clientY;vx=vy=0;
-  vpEl.classList.add('dragging');vpEl.setPointerCapture(e.pointerId);wakeScene();
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  vpEl.setPointerCapture(e.pointerId);
+  if(!dragging){
+    dragging=true;moved=0;vx=vy=0;lastPointerTime=e.timeStamp;
+    panPointer=e.pointerId;
+    vpEl.classList.add('dragging');document.body.classList.add('drag-active');
+  }else if(fingers.size===2){
+    pinch=pinchState();moved=7;
+  }
+  observeCursor(e);wakeScene();
 });
 vpEl.addEventListener('pointermove',e=>{
-  if(!dragging)return;
-  const dx=e.clientX-lastX,dy=e.clientY-lastY;
-  lastX=e.clientX;lastY=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
-  tx+=dx;ty+=dy;vx=dx;vy=dy;breeze+=dx*0.030;hideHint();wakeScene();
+  observeCursor(e);
+  const previous=fingers.get(e.pointerId);
+  if(!previous)return;
+  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch){
+    const next=pinchState();
+    setZoom(zoomTarget*next.distance/pinch.distance,pinch.x,pinch.y);
+    tx+=next.x-pinch.x;ty+=next.y-pinch.y;
+    pinch=next;vx=vy=0;
+  }else if(e.pointerId===panPointer){
+    const dx=e.clientX-previous.x,dy=e.clientY-previous.y;
+    const rate=FRAME_MS/Math.max(FRAME_MS/2,e.timeStamp-lastPointerTime);
+    lastPointerTime=e.timeStamp;moved+=Math.abs(dx)+Math.abs(dy);
+    tx+=dx;ty+=dy;vx=dx*rate;vy=dy*rate;
+  }
+  hideHint();wakeScene();
 },{passive:true});
-const endDrag=e=>{if(!dragging)return;dragging=false;vpEl.classList.remove('dragging');wakeScene();
-  if(e)try{vpEl.releasePointerCapture(e.pointerId);}catch(_){}}
-vpEl.addEventListener('pointerup',e=>{
-  const click=moved<7;endDrag(e);
-  if(click){const el=document.elementFromPoint(e.clientX,e.clientY);
-    const t=el&&el.closest&&el.closest('.live');if(t)openPanel(t.dataset.id);}
-});
-vpEl.addEventListener('pointercancel',endDrag);
+function endDrag(e,click){
+  if(!fingers.delete(e.pointerId))return;
+  if(vpEl.hasPointerCapture(e.pointerId))vpEl.releasePointerCapture(e.pointerId);
+  if(fingers.size){
+    panPointer=fingers.keys().next().value;
+    pinch=fingers.size>1?pinchState():null;
+    lastPointerTime=e.timeStamp;
+    return;
+  }
+  dragging=false;pinch=null;panPointer=null;
+  vpEl.classList.remove('dragging');document.body.classList.remove('drag-active');
+  if(e.timeStamp-lastPointerTime>90||!click)vx=vy=0;
+  if(click&&moved<7){
+    const tile=document.elementFromPoint(e.clientX,e.clientY)?.closest('.live');
+    if(tile)openPanel(tile.dataset.id);
+  }
+  wakeScene();
+}
+vpEl.addEventListener('pointerup',e=>endDrag(e,true));
+vpEl.addEventListener('pointercancel',e=>endDrag(e,false));
+vpEl.addEventListener('lostpointercapture',e=>endDrag(e,false));
+vpEl.addEventListener('pointerleave',()=>{if(!dragging)cursor.t=-Infinity;});
 vpEl.addEventListener('wheel',e=>{
-  e.preventDefault();tx-=e.deltaX*1.05;ty-=e.deltaY*1.05;
-  breeze-=e.deltaX*0.018;hideHint();if(panelOpen)closePanel();wakeScene();
+  e.preventDefault();
+  if(e.ctrlKey){
+    setZoom(zoomTarget*Math.exp(-e.deltaY*.002),e.clientX,e.clientY);
+  }else{
+    tx-=e.deltaX*1.05;ty-=e.deltaY*1.05;
+    breeze-=e.deltaX*.012;hideHint();
+  }
+  if(panelOpen)closePanel();wakeScene();
 },{passive:false});
 addEventListener('keydown',e=>{
   if(e.key==='Escape'){closePanel();return;}
+  if(panelOpen){
+    if(e.key==='Tab'){
+      const focusable=panel.querySelectorAll('button:not([disabled]),a[href]');
+      const first=focusable[0],last=focusable[focusable.length-1],active=document.activeElement;
+      if(e.shiftKey&&(active===first||active===panel)){e.preventDefault();last?.focus();}
+      else if(!e.shiftKey&&active===last){e.preventDefault();first?.focus();}
+    }
+    return;
+  }
   const s=110;
+  if(e.key==='+'||e.key==='='||e.key==='-'||e.key==='0'){
+    const next=e.key==='0'?1:zoomTarget*(e.key==='-'?1/1.12:1.12);
+    e.preventDefault();setZoom(next,viewWidth/2,viewHeight/2);
+  }
   if(e.key==='ArrowLeft'){tx+=s;breeze+=3;hideHint();wakeScene();}
   if(e.key==='ArrowRight'){tx-=s;breeze-=3;hideHint();wakeScene();}
   if(e.key==='ArrowUp'){ty+=s;hideHint();wakeScene();}
   if(e.key==='ArrowDown'){ty-=s;hideHint();wakeScene();}
-  if(e.key==='Enter'||e.key===' '){const t=document.activeElement;
-    if(t&&t.classList.contains('live')){e.preventDefault();openPanel(t.dataset.id);}}
+  if(e.key==='Enter'||e.key===' '){
+    const tile=document.activeElement;
+    if(tile?.classList.contains('live')){e.preventDefault();openPanel(tile.dataset.id);}
+  }
 });
 const hintEl=document.getElementById('hint');
 let hintGone=false;
@@ -1844,6 +2035,23 @@ setTimeout(hideHint,11000);
 /* ── spores ──────────────────────────────────────────────────────── */
 const mc=document.getElementById('motes');mc.width=innerWidth;mc.height=innerHeight;
 const mx=RM?null:mc.getContext('2d');const SPORES=[];
+let gpuFoliage=null;
+const rendererPreference=new URLSearchParams(location.search).get('renderer');
+async function enableGpuFoliage(){
+  if(RM||rendererPreference==='dom')return;
+  try{
+    const {createFoliageRenderer}=await import('./renderer/foliage.mjs');
+    gpuFoliage=await createFoliageRenderer({
+      viewport:vpEl,plants:PLANT_HOLDERS,articulated:ARTICULATED,
+      shouldPause:()=>dragging||panelOpen||document.hidden,
+      onFallback:()=>{gpuFoliage=null;lastAmbience=-Infinity;relight=true;wakeScene();}
+    });
+    gpuFoliage.draw({x:px,y:py,zoom,width:viewWidth,height:viewHeight,perspective:FOLIAGE_PERSPECTIVE});
+    relight=true;wakeScene();
+  }catch(error){
+    console.info('Using SVG foliage',error.message);
+  }
+}
 function makeSpores(){
 ANCHORS.forEach(A=>{for(let i=0;i<15;i++)SPORES.push({
   x:A.x+rr(-115,115),y:A.y+rr(-30,A.span*.85),r:rr(.7,2.3),o:rr(.3,1),
@@ -1862,33 +2070,57 @@ const SPR=RM?null:(()=>{const c=document.createElement('canvas');c.width=c.heigh
   g.fillStyle='rgba(240,232,198,.78)';g.beginPath();g.arc(48,48,15,0,6.284);g.fill();
   return c;})();
 
-/* ── solver: independent damped springs, exponential damping ─────── */
-/* The arithmetic here is trivial; the cost is the SVG transform writes, each
-   of which invalidates a nested subtree. So the physics always integrates —
-   plants must not jump when they scroll into view — but only visible plants
-   are written to the DOM, and only on alternate frames. */
-function stepPlants(now,dt,write,shWrite){
+function stepLeaf(leaf,x,y,parentAngle,now,dt,write,writeShadow,nearCursor,interacting){
+  const c=Math.cos(parentAngle),s=Math.sin(parentAngle);
+  const tipX=x+leaf.tipX*c-leaf.tipY*s,tipY=y+leaf.tipX*s+leaf.tipY*c;
+  const field=interacting?windAt(tipX,tipY,now,nearCursor):null;
+  const heading=leaf.heading+parentAngle;
+  const force=field?-(field.x*Math.cos(heading)+field.y*Math.sin(heading))*8.5:0;
+  const ambient=Math.sin(now*.0014+leaf.phase)*.48+Math.sin(now*.00071+leaf.phase*1.7)*.28;
+  const target=force+ambient;
+  leaf.velocity=(leaf.velocity+(target-leaf.angle)*.048*dt)*Math.pow(.88,dt);
+  leaf.angle=Math.max(-12,Math.min(12,leaf.angle+leaf.velocity*dt));
+  if(write){
+    const pose=`translate(${leaf.x},${leaf.y}) rotate(${(leaf.base+leaf.angle).toFixed(2)})`;
+    if(leaf.pose!==pose){leaf.pose=pose;leaf.node.setAttribute('transform',pose);}
+    if(writeShadow&&leaf.shadowPose!==pose){leaf.shadowPose=pose;leaf.shadow.setAttribute('transform',pose);}
+  }
+}
+
+/* ── solver: coupled damped springs, exponential damping ──────────── */
+/* Integrate the same model for both renderers. Only visible SVG plants need
+   pose writes, and the soft fallback shadows can update at a lower cadence. */
+function stepPlants(now,dt,write,shWrite,nearCursor){
   breeze*=Math.pow(.965,dt);
   if(breeze>6)breeze=6;else if(breeze<-6)breeze=-6;
   const w=now*0.00026; let tip=0, nc=0;
-  const W=innerWidth, H=innerHeight;
+  const W=viewWidth,H=viewHeight;
   for(let p=0;p<PLANTS.length;p++){
     const PL=PLANTS[p], CH=PL.chains;
-    const sx=PL.x+px, sy=PL.y+py;
-    const vis = write && sx>-PL.hw-60 && sx<W+PL.hw+60 && sy>-260 && sy<H+PL.drop;
+    const sx=PL.x*zoom+px, sy=PL.y*zoom+py;
+    const inView=sx>-(PL.hw+65)*zoom&&sx<W+(PL.hw+65)*zoom&&sy>-280*zoom&&sy<H+PL.drop*zoom;
+    const vis=!gpuFoliage&&write&&inView;
+    const interacting=inView&&(nearCursor||gusts.length);
+    for(const leaf of PL.roots)stepLeaf(leaf,PL.x,PL.y,0,now,dt,vis,shWrite,nearCursor,interacting);
     for(let ci=0;ci<CH.length;ci++){
       const C=CH[ci], r=C.rate, damping=Math.pow(C.damp,dt);
       const amb=Math.sin(w*r+C.phase)*1.5+Math.sin(w*r*2.1+C.phase*1.7)*.55;
+      let stemX=PL.x+C.ox,stemY=PL.y+C.oy,angle=0;
       for(let i=0;i<C.n;i++){
-        const target=C.lean+amb*(.34+i*.075)-breeze*(.10+i*.032);
+        stemX-=Math.sin(angle)*C.segLens[i];stemY+=Math.cos(angle)*C.segLens[i];
+        const field=interacting?windAt(stemX,stemY+8,now,nearCursor):null;
+        const windBend=field?-(field.x*Math.cos(angle)+field.y*Math.sin(angle))*(2.8+i*.56):0;
+        const target=C.lean+amb*(.34+i*.075)-breeze*(.10+i*.032)+windBend;
         const k=C.stiff*(1-i/C.n*.55);
         if(!C.started) C.a[i]=target;
-        let v=(C.v[i]+(target-C.a[i])*k*dt)*damping;
+        const coupling=i?(C.v[i-1]-C.v[i])*.035:0;
+        let v=(C.v[i]+((target-C.a[i])*k+coupling)*dt)*damping;
         if(v>.55)v=.55;else if(v<-.55)v=-.55;
         C.v[i]=v;
         let a=C.a[i]+v*dt;
         if(a>16)a=16;else if(a<-16)a=-16;
-        C.a[i]=a;
+        C.a[i]=a;angle+=a*Math.PI/180;
+        for(const leaf of C.leaves[i])stepLeaf(leaf,stemX,stemY,angle,now,dt,vis,shWrite,nearCursor,interacting);
         if(vis){
           const tr=`translate(0,${C.segLens[i].toFixed(1)}) rotate(${a.toFixed(2)})`;
           if(C.pose[i]!==tr){C.pose[i]=tr;C.joints[i].setAttribute('transform',tr);}
@@ -1905,14 +2137,29 @@ function stepPlants(now,dt,write,shWrite){
 
 
 /* ── loop ───────────────────────────────────────────────────────── */
-const FRAME_MS=1000/60;
 let t0=performance.now(),relight=true,raf=0,idleTimer=0,foliageTimer=0;
 let lastAmbience=-Infinity,lastShadow=-Infinity,lastPlantShadow=-Infinity;
-let worldX,worldY,gapIndex=0,shadowPending=false;
+let worldX,worldY,worldZoom,gapIndex=0,shadowPending=false;
+
+function syncPlantVisibility(plant){
+  const {holder,x,y,padX,padY}=plant;
+  const visible=(x+padX+65)*zoom+px>0&&(x-padX-65)*zoom+px<viewWidth&&
+    (y+padY+155)*zoom+py>0&&(y-150)*zoom+py<viewHeight;
+  const hidden=Boolean(gpuFoliage)||!visible;
+  if(holder.hidden!==hidden)holder.hidden=hidden;
+  if(!hidden&&!plant.loaded){
+    for(const image of holder.querySelectorAll('image')) image.setAttribute('href',image.dataset.art);
+    plant.loaded=true;
+  }
+}
 
 function wakeScene(){
   clearTimeout(idleTimer);idleTimer=0;
-  if(!raf&&!document.hidden)raf=requestAnimationFrame(tick);
+  if(!raf&&!document.hidden){
+    const now=performance.now();
+    if(now-t0>FRAME_MS*3)t0=now-FRAME_MS;
+    raf=requestAnimationFrame(tick);
+  }
 }
 function buildFoliage(){
   foliageTimer=0;
@@ -1922,12 +2169,10 @@ function buildFoliage(){
     return;
   }
   const deadline=performance.now()+6;
-  do{plantGap(GAPS[gapIndex++]);}
-  while(gapIndex<GAPS.length&&performance.now()<deadline);
-  if(gapIndex<GAPS.length) foliageTimer=setTimeout(buildFoliage,0);
-  else if(!RM&&mx)makeSpores();
+  while(gapIndex<GAPS.length&&performance.now()<deadline)plantGap(GAPS[gapIndex++]);
+  if(gapIndex<GAPS.length){foliageTimer=setTimeout(buildFoliage,0);return;}
+  if(!RM&&mx){makeSpores();enableGpuFoliage();}
   lastAmbience=-Infinity;
-  relight=true;
   wakeScene();
 }
 function queueFoliage(){
@@ -1949,35 +2194,37 @@ function tick(now){
   else if(tx<b.minX){if(!dragging)vx*=.5;tx+=(b.minX-tx)*ke;if(tx<b.minX-OB)tx=b.minX-OB;}
   if(ty>b.maxY){if(!dragging)vy*=.5;ty+=(b.maxY-ty)*ke;if(ty>b.maxY+OB)ty=b.maxY+OB;}
   else if(ty<b.minY){if(!dragging)vy*=.5;ty+=(b.minY-ty)*ke;if(ty<b.minY-OB)ty=b.minY-OB;}
-  const ppx=px,ppy=py;
+  const ppx=px,ppy=py,previousZoom=zoom;
   /* 1:1 while the finger is down — any smoothing here reads as lag.
      Easing is only for the inertial glide after release. */
-  if(dragging){px=tx;py=ty;}
+  if(dragging){px=tx;py=ty;zoom=zoomTarget;}
   else{
     const ease=1-Math.pow(.70,dt);
-    px+=(tx-px)*ease;py+=(ty-py)*ease;
+    px+=(tx-px)*ease;py+=(ty-py)*ease;zoom+=(zoomTarget-zoom)*ease;
+    if(Math.abs(zoom-zoomTarget)<.0001)zoom=zoomTarget;
     if(Math.abs(px-tx)<.015)px=tx;
     if(Math.abs(py-ty)<.015)py=ty;
   }
-  const x=px.toFixed(2),y=py.toFixed(2);
-  if(x!==worldX||y!==worldY){
-    worldEl.style.transform=`translate3d(${x}px,${y}px,0)`;
-    worldX=x;worldY=y;
+  const x=px.toFixed(2),y=py.toFixed(2),z=zoom.toFixed(4);
+  if(x!==worldX||y!==worldY||z!==worldZoom){
+    worldEl.style.transform=`translate3d(${x}px,${y}px,0) scale(${z})`;
+    worldX=x;worldY=y;worldZoom=z;
   }
-  const still=Math.abs(px-ppx)<.05&&Math.abs(py-ppy)<.05;
+  const still=Math.abs(px-ppx)<.05&&Math.abs(py-ppy)<.05&&Math.abs(zoom-previousZoom)<.0004;
 
   if(!still)shadowPending=true;
-  const moving=dragging||!still||vx!==0||vy!==0||px!==tx||py!==ty||
+  const moving=dragging||!still||vx!==0||vy!==0||px!==tx||py!==ty||zoom!==zoomTarget||
     Math.abs(tx-Math.min(b.maxX,Math.max(b.minX,tx)))>.02||
     Math.abs(ty-Math.min(b.maxY,Math.max(b.minY,ty)))>.02;
-  if(relight||(!still&&now-lastShadow>=31)||(!moving&&lastShadow<now&&shadowPending)){
+  const needsRelight=relight;
+  if(needsRelight||(!still&&now-lastShadow>=31)||(!moving&&shadowPending)){
     lastShadow=now;
     shadowPending=false;
     relight=false;
     const lampX=innerWidth*.5,lampY=innerHeight*.44,kx=-.6,ky=.8;
     for(let i=0;i<SHADOW.length;i++){
       const T=SHADOW[i];
-      const sx=T.cx+px,sy=T.cy+py;
+      const sx=T.cx*zoom+px,sy=T.cy*zoom+py;
       if(sx<-340||sx>innerWidth+340||sy<-340||sy>innerHeight+340)continue;
       let lx=sx-lampX,ly=sy-lampY;const d=Math.hypot(lx,ly)||1;lx/=d;ly/=d;
       const near=Math.max(0,1-d/1000);
@@ -1988,15 +2235,15 @@ function tick(now){
   }
 
   // Keep the camera on the display cadence and budget decorative updates separately.
-  for(const p of PLANT_HOLDERS){
-    const visible=p.x+px+p.padX+65>0&&p.x+px-p.padX-65<innerWidth&&
-      p.y+py+p.padY+155>0&&p.y+py-150<innerHeight;
-    if(p.visible!==visible){p.visible=visible;p.holder.hidden=!visible;}
-  }
-  const interval=moving?1000/24:1000/15;
+  if(moving||needsRelight)for(const plant of PLANT_HOLDERS)syncPlantVisibility(plant);
+  if(!panelOpen)updateLight(now);
+  const ambienceReady=!RM&&!panelOpen&&gapIndex===GAPS.length;
+  const interval=moving?(dt>2?1000/15:1000/24):1000/15;
   const elapsed=now-lastAmbience;
-  if(!RM&&!panelOpen&&elapsed>=interval-1){
+  if(ambienceReady&&elapsed>=interval-1){
     const elapsedFrames=Math.min(6,Number.isFinite(elapsed)?elapsed/FRAME_MS:1);
+    while(gusts.length&&now-gusts[0].t>=850)gusts.shift();
+    const nearCursor=now-cursor.t<650?foliagePoint(cursor.x,cursor.y):null;
     const shadow=now-lastPlantShadow>=95;
     if(shadow)lastPlantShadow=now;
     let tipMotion=0;
@@ -2004,40 +2251,51 @@ function tick(now){
     while(remaining>0){
       const step=Math.min(remaining,1);
       remaining-=step;
-      tipMotion=stepPlants(now-remaining*FRAME_MS,step,remaining===0,shadow);
+      tipMotion=stepPlants(now-remaining*FRAME_MS,step,remaining===0,shadow,nearCursor);
     }
     lastAmbience=now;
-    if(SPORES.length) drawSpores(now,elapsedFrames,tipMotion);
+    if(SPORES.length) drawSpores(now,elapsedFrames,tipMotion,nearCursor);
   }
+  if(gpuFoliage&&(moving||needsRelight||(!panelOpen&&elapsed>=interval-1)))
+    gpuFoliage.draw({x:px,y:py,zoom,width:viewWidth,height:viewHeight,perspective:FOLIAGE_PERSPECTIVE});
   if(moving)wakeScene();
-  else if(!RM&&!panelOpen)idleTimer=setTimeout(wakeScene,interval);
+  else if(ambienceReady||(!panelOpen&&lightStrength))idleTimer=setTimeout(wakeScene,interval);
 }
 
-function drawSpores(now,dt,tipMotion){
-    mx.clearRect(0,0,mc.width,mc.height);
-    const stir=tipMotion*.9+Math.abs(breeze)*.10;
-    for(let i=0;i<SPORES.length;i++){
-      const s=SPORES[i];
-      s.x+=(s.dx+Math.sin(now*.0004*s.swirl+s.ph)*.16+breeze*.028+stir*s.swirl*.5)*dt;
-      s.y+=(s.dy+Math.cos(now*.00032*s.swirl+s.ph)*.1-stir*.16)*dt;
-      const A=s.home;
-      if(s.y<A.y-120)s.y=A.y+A.span*.8;
-      if(s.y>A.y+A.span*.95)s.y=A.y-100;
-      if(s.x<A.x-170)s.x=A.x+170;if(s.x>A.x+170)s.x=A.x-170;
-      const X=s.x+px,Y=s.y+py;
-      if(X<-10||X>mc.width+10||Y<-10||Y>mc.height+10)continue;
-      const al=s.o*(.45+.55*Math.sin(now*.0011+s.ph));
-      const R=s.r*3.2;
-      mx.globalAlpha=al;
-      mx.drawImage(SPR,X-R,Y-R,R*2,R*2);
-    }
-    mx.globalAlpha=1;
+function drawSpores(now,dt,tipMotion,nearCursor){
+  mx.clearRect(0,0,mc.width,mc.height);
+  const stir=tipMotion*.9+Math.abs(breeze)*.10;
+  const damping=Math.pow(.87,dt),parallax=.018;
+  const offsetX=px+(px-openingX)*parallax,offsetY=py+(py-openingY)*parallax;
+  for(const s of SPORES){
+    const sx=s.x*zoom+offsetX,sy=s.y*zoom+offsetY;
+    const nearView=sx>-100&&sx<viewWidth+100&&sy>-100&&sy<viewHeight+100;
+    const field=nearView&&(nearCursor||gusts.length)?windAt(s.x,s.y,now,nearCursor):null;
+    s.wx=(s.wx||0)*damping+(field?.x||0)*(1-damping)*.72;
+    s.wy=(s.wy||0)*damping+(field?.y||0)*(1-damping)*.72;
+    s.x+=(s.dx+s.wx+Math.sin(now*.0004*s.swirl+s.ph)*.16+breeze*.028+stir*s.swirl*.5)*dt;
+    s.y+=(s.dy+s.wy+Math.cos(now*.00032*s.swirl+s.ph)*.1-stir*.16)*dt;
+    const A=s.home;
+    if(s.y<A.y-120)s.y=A.y+A.span*.8;
+    if(s.y>A.y+A.span*.95)s.y=A.y-100;
+    if(s.x<A.x-170)s.x=A.x+170;if(s.x>A.x+170)s.x=A.x-170;
+    const x=s.x*zoom+offsetX,y=s.y*zoom+offsetY;
+    if(x<-10||x>viewWidth+10||y<-10||y>viewHeight+10)continue;
+    const r=s.r*3.2;
+    mx.globalAlpha=s.o*(.45+.55*Math.sin(now*.0011+s.ph));
+    mx.drawImage(SPR,x-r,y-r,r*2,r*2);
+  }
+  mx.globalAlpha=1;
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){
     cancelAnimationFrame(raf);raf=0;
     clearTimeout(idleTimer);idleTimer=0;
     clearTimeout(foliageTimer);foliageTimer=0;
+    for(const id of fingers.keys())if(vpEl.hasPointerCapture(id))vpEl.releasePointerCapture(id);
+    fingers.clear();dragging=false;panPointer=null;pinch=null;
+    vpEl.classList.remove('dragging');document.body.classList.remove('drag-active');
+    cursor.t=-Infinity;gusts.length=0;
     vx=vy=0;
   }else{
     t0=performance.now();lastAmbience=-Infinity;relight=true;
@@ -2045,19 +2303,20 @@ document.addEventListener('visibilitychange',()=>{
   }
 });
 addEventListener('resize',()=>{
-  mc.width=innerWidth;mc.height=innerHeight;lastAmbience=-Infinity;relight=true;wakeScene();
+  viewWidth=innerWidth;viewHeight=innerHeight;mc.width=viewWidth;mc.height=viewHeight;
+  lastAmbience=-Infinity;relight=true;wakeScene();
 });
 wakeScene();
 requestAnimationFrame(()=>requestAnimationFrame(queueFoliage));
 
 /* ── panel ──────────────────────────────────────────────────────── */
 const scrim=document.getElementById('scrim'),panel=document.getElementById('panel'),pin=document.getElementById('pin');
-let panelOpen=false,lastFocus=null;
+let panelOpen=false,lastFocus=null,selectedTile=null;
 function focusTile(id){
   const t=document.querySelector(`.live[data-id="${id}"]`);if(!t)return;
   const b=bounds();
-  tx=Math.max(b.minX,Math.min(b.maxX,innerWidth/2-(+t.dataset.cx)));
-  ty=Math.max(b.minY,Math.min(b.maxY,innerHeight/2-(+t.dataset.cy)));
+  tx=Math.max(b.minX,Math.min(b.maxX,viewWidth/2-(+t.dataset.cx)*zoomTarget));
+  ty=Math.max(b.minY,Math.min(b.maxY,viewHeight/2-(+t.dataset.cy)*zoomTarget));
   vx=vy=0;relight=true;wakeScene();
 }
 
@@ -2074,7 +2333,16 @@ function showCopiedToast(anchorEl){
   
 function openPanel(id,skipHash){
   const w=WORK.find(x=>x.id===id);if(!w)return;
-  lastFocus=document.activeElement;
+  if(!panelOpen)lastFocus=document.activeElement;
+  selectedTile?.classList.remove('selected');
+  selectedTile=document.querySelector(`.live[data-id="${id}"]`);
+  if(selectedTile&&!RM){
+    selectedTile.classList.add('selected');
+    const offset=(coord,center)=>`${Math.max(-10,Math.min(10,(coord-center)*.032))}px`;
+    panel.style.setProperty('--panel-x',offset(px+zoom*Number(selectedTile.dataset.cx),viewWidth/2));
+    panel.style.setProperty('--panel-y',offset(py+zoom*Number(selectedTile.dataset.cy),viewHeight/2));
+  }
+  cursorLight.style.opacity='0';lightStrength=0;
   if(!skipHash&&location.hash.slice(1)!==id)history.replaceState(null,'','#'+id);
   pin.innerHTML=`<button id="pclose">Close ✕</button>`+
     `<div class="pmark">${MARK[w.mark]||''}</div>`+
@@ -2092,7 +2360,8 @@ function openPanel(id,skipHash){
           }
           return `<a href="${h}"${h!=='#'?' target="_blank" rel="noopener"':''} class="${td?'todo':''}">${l}</a>`;
         }).join('')}</div>`;
-  scrim.classList.add('on');panel.classList.add('on');panelOpen=true;wakeScene();
+  scrim.classList.add('on');panel.classList.add('on');panelOpen=true;
+  panel.inert=false;vpEl.inert=true;wakeScene();
   document.getElementById('pclose').onclick=closePanel;
   pin.querySelectorAll('.copyEmail').forEach(el=>{
     el.addEventListener('click',e=>{
@@ -2112,6 +2381,8 @@ function openPanel(id,skipHash){
 function closePanel(){
   if(!panelOpen)return;
   scrim.classList.remove('on');panel.classList.remove('on');panelOpen=false;
+  panel.inert=true;vpEl.inert=false;
+  selectedTile?.classList.remove('selected');selectedTile=null;
   lastAmbience=-Infinity;queueFoliage();wakeScene();
   if(location.hash)history.replaceState(null,'',location.pathname+location.search);
   if(lastFocus&&lastFocus.focus)lastFocus.focus();
